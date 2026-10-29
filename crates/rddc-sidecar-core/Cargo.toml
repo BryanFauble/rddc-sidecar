@@ -1,0 +1,33 @@
+[package]
+name = "rddc-sidecar-core"
+description = "Model, detection, generation and validation for RDDC metadata sidecars"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+bzip2 = "0.6"
+csv = "1.4.0"
+flate2 = "1.1.10"
+globset = "0.4.21"
+jsonschema = { version = "0.60", default-features = false }
+liblzma = { version = "0.4.9", features = ["static"] }
+md-5 = "0.11"
+quick-xml = "0.42"
+rayon = "1.12.0"
+regex = "1.13.1"
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = { version = "1.0.154", features = ["preserve_order"] }
+sha2 = "0.11"
+thiserror = "2.0.21"
+time = { version = "0.3.41", features = ["formatting", "parsing", "macros"] }
+uuid = { version = "1.20.0", features = ["v4", "v5"] }
+walkdir = "2.5.0"
+zstd = "0.14.3"
+
+[dev-dependencies]
+flate2 = "1.1.10"
+proptest = "1.8.0"
+tempfile = "3.27.0"

@@ -1,0 +1,360 @@
+{
+  "@context": {
+    "@language": "en",
+    "@vocab": "https://schema.org/",
+    "arrayShape": "cr:arrayShape",
+    "citeAs": "cr:citeAs",
+    "column": "cr:column",
+    "conformsTo": "dct:conformsTo",
+    "containedIn": "cr:containedIn",
+    "cr": "http://mlcommons.org/croissant/",
+    "rai": "http://mlcommons.org/croissant/RAI/",
+    "data": {
+      "@id": "cr:data",
+      "@type": "@json"
+    },
+    "dataType": {
+      "@id": "cr:dataType",
+      "@type": "@vocab"
+    },
+    "dct": "http://purl.org/dc/terms/",
+    "description": {
+      "@container": "@language"
+    },
+    "equivalentProperty": "cr:equivalentProperty",
+    "examples": {
+      "@id": "cr:examples",
+      "@type": "@json"
+    },
+    "extract": "cr:extract",
+    "field": "cr:field",
+    "fileProperty": "cr:fileProperty",
+    "fileObject": "cr:fileObject",
+    "fileSet": "cr:fileSet",
+    "format": "cr:format",
+    "includes": "cr:includes",
+    "isArray": "cr:isArray",
+    "isLiveDataset": "cr:isLiveDataset",
+    "jsonPath": "cr:jsonPath",
+    "key": "cr:key",
+    "md5": "cr:md5",
+    "name": {
+      "@container": "@language"
+    },
+    "parentField": "cr:parentField",
+    "path": "cr:path",
+    "recordSet": "cr:recordSet",
+    "references": "cr:references",
+    "regex": "cr:regex",
+    "repeated": "cr:repeated",
+    "replace": "cr:replace",
+    "samplingRate": "cr:samplingRate",
+    "sc": "https://schema.org/",
+    "separator": "cr:separator",
+    "source": "cr:source",
+    "subField": "cr:subField",
+    "transform": "cr:transform",
+    "rddc": "https://w3id.org/rddc/sidecar/",
+    "prov": "http://www.w3.org/ns/prov#",
+    "additionalType": {
+      "@id": "sc:additionalType",
+      "@type": "@id"
+    },
+    "assay": "rddc:assay",
+    "batchId": "rddc:batchId",
+    "bucket": "rddc:bucket",
+    "bundleType": "rddc:bundleType",
+    "cdmEtlReference": "rddc:cdmEtlReference",
+    "cdmHolder": "rddc:cdmHolder",
+    "cdmReleaseDate": "rddc:cdmReleaseDate",
+    "cdmSource": "rddc:cdmSource",
+    "cdmSourceAbbreviation": "rddc:cdmSourceAbbreviation",
+    "cdmSourceName": "rddc:cdmSourceName",
+    "cdmTable": "rddc:cdmTable",
+    "cdmVersion": "rddc:cdmVersion",
+    "compression": "rddc:compression",
+    "confidence": "rddc:confidence",
+    "confirmed": "rddc:confirmed",
+    "consentRef": "rddc:consentRef",
+    "containsBiometricIdentifiers": "rddc:containsBiometricIdentifiers",
+    "containsDates": "rddc:containsDates",
+    "containsFreeText": "rddc:containsFreeText",
+    "containsZipCodes": "rddc:containsZipCodes",
+    "contributorId": "rddc:contributorId",
+    "deliveryRole": "rddc:deliveryRole",
+    "directIdentifiersRemoved": "rddc:directIdentifiersRemoved",
+    "endedAtTime": "prov:endedAtTime",
+    "excludes": "cr:excludes",
+    "exportTime": "rddc:exportTime",
+    "fieldPath": "rddc:fieldPath",
+    "idSystem": "rddc:idSystem",
+    "identifierSystemUri": "rddc:identifierSystemUri",
+    "indexOf": "rddc:indexOf",
+    "interaction": "rddc:interaction",
+    "issuedAt": "rddc:issuedAt",
+    "issuedBy": "rddc:issuedBy",
+    "method": "rddc:method",
+    "modalities": "rddc:modalities",
+    "modality": "rddc:modality",
+    "notes": "rddc:notes",
+    "noticeRef": "rddc:noticeRef",
+    "origin": "rddc:origin",
+    "pairedWith": "rddc:pairedWith",
+    "parameters": "rddc:parameters",
+    "platform": "rddc:platform",
+    "prefixPattern": "rddc:prefixPattern",
+    "processingHints": "rddc:processingHints",
+    "recordCount": "rddc:recordCount",
+    "referenceGenome": "rddc:referenceGenome",
+    "region": "rddc:region",
+    "registerVersion": "rddc:registerVersion",
+    "resourceType": "rddc:resourceType",
+    "retiredFiles": "rddc:retiredFiles",
+    "runId": "rddc:runId",
+    "sensitivity": "rddc:sensitivity",
+    "sidecarType": "rddc:sidecarType",
+    "sourceId": "rddc:sourceId",
+    "sourceReleaseDate": "rddc:sourceReleaseDate",
+    "startedAtTime": "prov:startedAtTime",
+    "subjectCount": "rddc:subjectCount",
+    "subjectId": "rddc:subjectId",
+    "subjectIds": "rddc:subjectIds",
+    "subjects": "rddc:subjects",
+    "supersedes": "rddc:supersedes",
+    "supersedesBatch": "rddc:supersedesBatch",
+    "synthetic": "rddc:synthetic",
+    "tableName": "rddc:tableName",
+    "templateIds": "rddc:templateIds",
+    "valueOrigins": "rddc:valueOrigins",
+    "vocabularyVersion": "rddc:vocabularyVersion",
+    "wasAttributedTo": "prov:wasAttributedTo",
+    "wasDerivedFrom": "prov:wasDerivedFrom",
+    "wasGeneratedBy": "prov:wasGeneratedBy"
+  },
+  "@id": "urn:uuid:00000000-0000-4000-8000-000000000001",
+  "@type": "sc:Dataset",
+  "conformsTo": [
+    "http://mlcommons.org/croissant/1.1",
+    "https://w3id.org/rddc/sidecar/0.1.0"
+  ],
+  "name": "src-ta2-01/tabular-join",
+  "url": "s3://rddc-deposit-ta2/src-ta2-01/tabular-join/",
+  "dateCreated": "2026-10-28T12:00:00Z",
+  "wasAttributedTo": {
+    "@type": "sc:SoftwareApplication",
+    "name": "rddc-sidecar",
+    "softwareVersion": "0.1.0"
+  },
+  "sidecarType": "deposit",
+  "contributorId": "ta2-site-a",
+  "sourceId": "src-ta2-01",
+  "batchId": "tabular-join",
+  "interaction": "upsert",
+  "registerVersion": "2026-10-20",
+  "sensitivity": {
+    "directIdentifiersRemoved": true,
+    "containsDates": true,
+    "containsFreeText": true
+  },
+  "subjects": [],
+  "distribution": [
+    {
+      "@id": "urn:uuid:74fe7341-9075-576a-af32-3c1b604cfc95",
+      "@type": "cr:FileObject",
+      "additionalType": "rddc:DocumentationFile",
+      "name": "registry/data_dictionary.csv",
+      "contentUrl": "registry/data_dictionary.csv",
+      "contentSize": "225 B",
+      "encodingFormat": "text/csv",
+      "sha256": "1c4508c9f015c6110c69d64dacf91f17c74de16118a732cfd393a9d9ebacfc8b",
+      "md5": "11a5de9f92966edac160f6bf74f985d1",
+      "modality": "clinical_tabular",
+      "about": [
+        {
+          "@id": "urn:uuid:bb8bb310-8c98-5a51-abf0-dd9872609169"
+        },
+        {
+          "@id": "urn:uuid:8e38fefa-a765-52e5-a201-36b1eae0439d"
+        }
+      ],
+      "recordCount": 7,
+      "valueOrigins": [
+        {
+          "fieldPath": "/about",
+          "origin": "inferred",
+          "method": "name.dictionary",
+          "confidence": 0.7,
+          "confirmed": false
+        }
+      ]
+    },
+    {
+      "@id": "urn:uuid:bb8bb310-8c98-5a51-abf0-dd9872609169",
+      "@type": "cr:FileObject",
+      "additionalType": "rddc:TabularFile",
+      "name": "registry/patients.csv",
+      "contentUrl": "registry/patients.csv",
+      "contentSize": "66 B",
+      "encodingFormat": "text/csv",
+      "sha256": "8e62cd85407eb2dfac47cb2e204a05858c4495cad13e16ea7fdb8120b76646e5",
+      "md5": "4d17dcb3142c69e0d350bce99d3da9ae",
+      "modality": "clinical_tabular",
+      "tableName": "patients",
+      "recordCount": 4,
+      "valueOrigins": [
+        {
+          "fieldPath": "/tableName",
+          "origin": "detected",
+          "method": "file_stem",
+          "confidence": 0.9
+        }
+      ]
+    },
+    {
+      "@id": "urn:uuid:8e38fefa-a765-52e5-a201-36b1eae0439d",
+      "@type": "cr:FileObject",
+      "additionalType": "rddc:TabularFile",
+      "name": "registry/visits.csv",
+      "contentUrl": "registry/visits.csv",
+      "contentSize": "140 B",
+      "encodingFormat": "text/csv",
+      "sha256": "d7fb635d5a7d6312a86cf885f65b29016bf4cc8341d8ee9c77269d616e83a026",
+      "md5": "a16ed2bdd9eaf7dbad4ff93b0028a774",
+      "modality": "clinical_tabular",
+      "tableName": "visits",
+      "recordCount": 5,
+      "valueOrigins": [
+        {
+          "fieldPath": "/tableName",
+          "origin": "detected",
+          "method": "file_stem",
+          "confidence": 0.9
+        }
+      ]
+    },
+    {
+      "@id": "tabular_dataset",
+      "@type": "cr:FileSet",
+      "additionalType": "rddc:TabularDataset",
+      "name": "Tabular dataset (registry/)",
+      "encodingFormat": "text/csv",
+      "includes": [
+        "registry/*.csv"
+      ],
+      "hasPart": [
+        {
+          "@id": "urn:uuid:74fe7341-9075-576a-af32-3c1b604cfc95"
+        },
+        {
+          "@id": "urn:uuid:bb8bb310-8c98-5a51-abf0-dd9872609169"
+        },
+        {
+          "@id": "urn:uuid:8e38fefa-a765-52e5-a201-36b1eae0439d"
+        }
+      ]
+    }
+  ],
+  "recordSet": [
+    {
+      "@id": "patients",
+      "@type": "cr:RecordSet",
+      "name": "patients",
+      "key": [
+        {
+          "@id": "patients/id"
+        }
+      ],
+      "field": [
+        {
+          "@id": "patients/id",
+          "@type": "cr:Field",
+          "name": "id",
+          "dataType": [
+            "sc:Text"
+          ],
+          "source": {
+            "fileObject": {
+              "@id": "urn:uuid:bb8bb310-8c98-5a51-abf0-dd9872609169"
+            },
+            "extract": {
+              "column": "id"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "@id": "visits",
+      "@type": "cr:RecordSet",
+      "name": "visits",
+      "field": [
+        {
+          "@id": "visits/patient_id",
+          "@type": "cr:Field",
+          "name": "patient_id",
+          "description": "Join to patients.id; inferred from value overlap.",
+          "dataType": [
+            "sc:Text"
+          ],
+          "source": {
+            "fileObject": {
+              "@id": "urn:uuid:8e38fefa-a765-52e5-a201-36b1eae0439d"
+            },
+            "extract": {
+              "column": "patient_id"
+            }
+          },
+          "references": {
+            "field": {
+              "@id": "patients/id"
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "valueOrigins": [
+    {
+      "fieldPath": "/contributorId",
+      "origin": "declared",
+      "method": "source_descriptor"
+    },
+    {
+      "fieldPath": "/sourceId",
+      "origin": "declared",
+      "method": "source_descriptor"
+    },
+    {
+      "fieldPath": "/url",
+      "origin": "declared",
+      "method": "source_descriptor"
+    },
+    {
+      "fieldPath": "/registerVersion",
+      "origin": "declared",
+      "method": "source_descriptor"
+    },
+    {
+      "fieldPath": "/sensitivity/containsDates",
+      "origin": "detected",
+      "method": "content"
+    },
+    {
+      "fieldPath": "/sensitivity/containsFreeText",
+      "origin": "detected",
+      "method": "content"
+    },
+    {
+      "fieldPath": "/sensitivity/directIdentifiersRemoved",
+      "origin": "declared",
+      "method": "option.attest"
+    },
+    {
+      "fieldPath": "/recordSet/1/field/0/references",
+      "origin": "inferred",
+      "method": "join.value_overlap",
+      "confidence": 1.0,
+      "confirmed": false
+    }
+  ]
+}

@@ -1,0 +1,6 @@
+condition_occurrence_id,person_id,condition_concept_id,condition_start_date,condition_start_datetime,condition_end_date,condition_end_datetime,condition_type_concept_id,condition_status_concept_id,stop_reason,provider_id,visit_occurrence_id,visit_detail_id,condition_source_value,condition_source_concept_id,condition_status_source_value
+1,3,0,2010-01-09,,,,32817,,,,2,,24079001,0,
+2,8,0,2019-01-27,,2019-07-07,,32817,,,,8,,314529007,0,
+3,4,0,2016-12-29,,2017-01-08,,32817,,,,6,,195662009,0,
+4,1,0,2015-12-01,,2018-11-20,,32817,,,,4,,314529007,0,
+5,2,0,2017-01-13,,2017-01-13,,32817,,,,1,,314529007,0,

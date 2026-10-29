@@ -1,0 +1,6 @@
+person_id,gender_concept_id,year_of_birth,month_of_birth,day_of_birth,birth_datetime,race_concept_id,ethnicity_concept_id,location_id,provider_id,care_site_id,person_source_value,gender_source_value,gender_source_concept_id,race_source_value,race_source_concept_id,ethnicity_source_value,ethnicity_source_concept_id
+1,8532,2012,12,4,,8527,38003564,1,,,a440e265-1db3-44e9-1a40-56455cfb101c,F,0,white,0,nonhispanic,0
+2,8507,2011,1,28,,8527,38003564,2,,,1ee88ee9-40ae-7fdf-1fef-b9ddab588072,M,0,white,0,nonhispanic,0
+3,8532,2009,10,20,,8527,38003564,3,,,c54c61ed-9f02-4ba7-4184-42cb8b2849f6,F,0,white,0,nonhispanic,0
+4,8507,2002,1,5,,8515,38003564,4,,,5a1715ff-f3e1-47a1-ab36-743ba8fd4194,M,0,asian,0,nonhispanic,0
+5,8507,1998,7,31,,8527,38003564,5,,,98ec8999-16e4-0159-a4ac-fc193a8f02d1,M,0,white,0,nonhispanic,0

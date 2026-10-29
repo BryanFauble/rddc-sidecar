@@ -1,0 +1,235 @@
+//! End-to-end CLI behaviour: exit codes, the generate → confirm → validate
+//! flow, JSON reports.
+
+use std::path::{Path, PathBuf};
+use std::process::{Command, Output};
+
+use serde_json::Value;
+
+fn bin() -> Command {
+    Command::new(env!("CARGO_BIN_EXE_rddc-sidecar"))
+}
+
+fn fixtures() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures")
+}
+
+fn copy_dir(from: &Path, to: &Path) {
+    std::fs::create_dir_all(to).unwrap();
+    for e in std::fs::read_dir(from).unwrap() {
+        let e = e.unwrap();
+        let dest = to.join(e.file_name());
+        if e.file_type().unwrap().is_dir() {
+            copy_dir(&e.path(), &dest);
+        } else {
+            std::fs::copy(e.path(), dest).unwrap();
+        }
+    }
+}
+
+fn run(args: &[&str]) -> Output {
+    bin().args(args).output().unwrap()
+}
+
+fn code(o: &Output) -> i32 {
+    o.status.code().unwrap()
+}
+
+fn batch(name: &str) -> (tempfile::TempDir, PathBuf) {
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = tmp.path().join(name);
+    copy_dir(&fixtures().join(name), &dir);
+    (tmp, dir)
+}
+
+#[test]
+fn generate_confirm_validate() {
+    let (_tmp, dir) = batch("tabular_join");
+    let d = dir.to_str().unwrap();
+    let source = fixtures().join("rddc_source.json");
+    let source = source.to_str().unwrap();
+    let common = ["--source", source, "--batch-id", "b01", "--attest-direct-identifiers-removed"];
+
+    // Inferred joins and dictionary targets need confirmation: exit 1.
+    let o = run(&[&["generate", d][..], &common[..], &["--format", "json"]].concat());
+    assert_eq!(code(&o), 1, "{}", String::from_utf8_lossy(&o.stderr));
+    let report: Value = serde_json::from_slice(&o.stdout).unwrap();
+    assert_eq!(report["ok"], false);
+    assert!(report["findings"].as_array().unwrap().iter().all(|f| f["rule"] == "confirmation.unconfirmed_inferred"));
+
+    // Refuses to overwrite: exit 2.
+    let o = run(&[&["generate", d][..], &common[..]].concat());
+    assert_eq!(code(&o), 2);
+    assert!(String::from_utf8_lossy(&o.stderr).contains("--force"));
+
+    let sidecar = dir.join("_rddc_sidecar.json");
+    let s = sidecar.to_str().unwrap();
+    let o = run(&["confirm", s, "--all-inferred"]);
+    assert_eq!(code(&o), 0, "{}", String::from_utf8_lossy(&o.stderr));
+    assert!(dir.join("_rddc_sidecar.json.bak").exists());
+
+    // The backup is not a data file of the batch.
+    let o = run(&["validate", s, "--source", source, "--format", "json"]);
+    assert_eq!(code(&o), 0, "{}", String::from_utf8_lossy(&o.stdout));
+    let report: Value = serde_json::from_slice(&o.stdout).unwrap();
+    assert_eq!(report["ok"], true);
+    assert_eq!(report["tool"]["name"], "rddc-sidecar");
+
+    // Tampering shows up as an integrity error.
+    std::fs::write(dir.join("registry/visits.csv"), "id,patient_id\nV01,R001\n").unwrap();
+    let o = run(&["validate", s, "--source", source]);
+    assert_eq!(code(&o), 1);
+    let text = String::from_utf8_lossy(&o.stdout);
+    assert!(text.contains("integrity.size_mismatch") && text.contains("registry/visits.csv"), "{text}");
+
+    let o = run(&["inspect", s, "--format", "json"]);
+    assert_eq!(code(&o), 0);
+    let summary: Value = serde_json::from_slice(&o.stdout).unwrap();
+    assert_eq!(summary["files"], 3);
+    assert_eq!(summary["unconfirmed_inferred"].as_u64().or(summary["unconfirmedInferred"].as_u64()), Some(0));
+}
+
+#[test]
+fn reject_removes_inferred_join() {
+    let (_tmp, dir) = batch("tabular_join");
+    let d = dir.to_str().unwrap();
+    let o = run(&[
+        "generate",
+        d,
+        "--contributor-id",
+        "c",
+        "--source-id",
+        "s",
+        "--bucket",
+        "rddc-x",
+        "--prefix",
+        "{sourceId}/{batchId}/",
+        "--batch-id",
+        "b1",
+        "--attest-direct-identifiers-removed",
+    ]);
+    assert_eq!(code(&o), 1);
+    let s = dir.join("_rddc_sidecar.json");
+    let o = run(&["confirm", s.to_str().unwrap(), "--joins", "--reject"]);
+    assert_eq!(code(&o), 0, "{}", String::from_utf8_lossy(&o.stderr));
+    let doc: Value = serde_json::from_slice(&std::fs::read(&s).unwrap()).unwrap();
+    let refs = doc["recordSet"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .flat_map(|r| r["field"].as_array().unwrap())
+        .filter(|f| f.get("references").is_some())
+        .count();
+    assert_eq!(refs, 0);
+    assert!(doc["valueOrigins"].as_array().unwrap().iter().all(|o| o["origin"] != "inferred"));
+}
+
+#[test]
+fn usage_and_io_errors_exit_2() {
+    assert_eq!(code(&run(&["validate", "/nonexistent/_rddc_sidecar.json"])), 2);
+    assert_eq!(code(&run(&["generate", "/nonexistent", "--batch-id", "b"])), 2);
+    let (_tmp, dir) = batch("omop54");
+    // Missing identity options.
+    assert_eq!(code(&run(&["generate", dir.to_str().unwrap(), "--batch-id", "b"])), 2);
+    // A descriptor that fails its schema.
+    let bad = dir.join("bad.json");
+    std::fs::write(&bad, "{\"sourceId\": 1}").unwrap();
+    assert_eq!(
+        code(&run(&["generate", dir.to_str().unwrap(), "--batch-id", "b", "--source", bad.to_str().unwrap()])),
+        2
+    );
+}
+
+#[test]
+fn notice_withdraw() {
+    let tmp = tempfile::tempdir().unwrap();
+    let csv = tmp.path().join("subjects.csv");
+    std::fs::write(&csv, "subjectId,idSystem\nP0002,fhir_patient_id\n").unwrap();
+    let out = tmp.path().join("_rddc_sidecar.json");
+    let source = fixtures().join("rddc_source.json");
+    let o = run(&[
+        "notice",
+        "withdraw",
+        "--subjects",
+        csv.to_str().unwrap(),
+        "--notice-ref",
+        "govern:notice/2026-0117",
+        "--source",
+        source.to_str().unwrap(),
+        "--batch-id",
+        "2026-11-w01",
+        "--attest-direct-identifiers-removed",
+        "--output",
+        out.to_str().unwrap(),
+    ]);
+    assert_eq!(code(&o), 0, "{}{}", String::from_utf8_lossy(&o.stdout), String::from_utf8_lossy(&o.stderr));
+    let doc: Value = serde_json::from_slice(&std::fs::read(&out).unwrap()).unwrap();
+    assert_eq!(doc["interaction"], "withdraw");
+    assert_eq!(doc["distribution"], serde_json::json!([]));
+    // withdraw without --notice-ref is a usage error.
+    let o = run(&[
+        "notice",
+        "withdraw",
+        "--subjects",
+        csv.to_str().unwrap(),
+        "--source",
+        source.to_str().unwrap(),
+        "--batch-id",
+        "w",
+        "--output",
+        tmp.path().join("x.json").to_str().unwrap(),
+    ]);
+    assert_eq!(code(&o), 2);
+}
+
+#[test]
+fn from_table_verifies_checksums() {
+    let (_tmp, dir) = batch("tabular_join");
+    let manifest = dir.parent().unwrap().join("manifest.csv");
+    std::fs::write(
+        &manifest,
+        format!("key,modality,sha256\nregistry/patients.csv,clinical_tabular,{}\n", "0".repeat(64)),
+    )
+    .unwrap();
+    let args = |m: &Path| {
+        vec![
+            "from-table".to_string(),
+            m.display().to_string(),
+            dir.display().to_string(),
+            "--contributor-id".into(),
+            "c".into(),
+            "--source-id".into(),
+            "s".into(),
+            "--bucket".into(),
+            "rddc-x".into(),
+            "--prefix".into(),
+            "p/".into(),
+            "--batch-id".into(),
+            "b".into(),
+            "--force".into(),
+        ]
+    };
+    let o = bin().args(args(&manifest)).output().unwrap();
+    assert_eq!(code(&o), 2);
+    assert!(String::from_utf8_lossy(&o.stderr).contains("checksum"));
+    std::fs::write(&manifest, "key,modality,subject_id\nregistry/patients.csv,consent,R001\n").unwrap();
+    let o = bin().args(args(&manifest)).output().unwrap();
+    let doc: Value = serde_json::from_slice(&std::fs::read(dir.join("_rddc_sidecar.json")).unwrap()).unwrap();
+    let files: Vec<&Value> =
+        doc["distribution"].as_array().unwrap().iter().filter(|d| d["@type"] == "cr:FileObject").collect();
+    assert_eq!(files.len(), 1, "only manifest keys are described");
+    assert_eq!(files[0]["modality"], "consent");
+    assert_eq!(files[0]["subjectIds"], serde_json::json!(["R001"]));
+    // The other two files are unlisted.
+    assert_eq!(code(&o), 1);
+}
+
+#[test]
+fn schema_and_version() {
+    let o = run(&["--version"]);
+    let v = String::from_utf8_lossy(&o.stdout);
+    assert!(v.contains("schema 0.1.0") && v.contains("rddc-model"), "{v}");
+    let o = run(&["schema", "--json-schema"]);
+    let s: Value = serde_json::from_slice(&o.stdout).unwrap();
+    assert_eq!(s["version"], "0.1.0");
+}

@@ -1,0 +1,6 @@
+provider_id,provider_name,npi,dea,specialty_concept_id,care_site_id,year_of_birth,gender_concept_id,provider_source_value,specialty_source_value,specialty_source_concept_id,gender_source_value,gender_source_concept_id
+1,,,,0,1,,8532,4c79abdd-5b82-3ec8-861a-efe60e015ef7,GENERAL PRACTICE,,F,
+2,,,,0,2,,8532,83976fa6-c228-3c24-916c-9e89a95af5af,GENERAL PRACTICE,,F,
+3,,,,0,3,,8507,ffe230db-bb4d-3c35-b333-e45b4de8a973,GENERAL PRACTICE,,M,
+4,,,,0,4,,8532,b5fe0fec-09cd-3d4b-ae64-56eb9a8eaf9b,GENERAL PRACTICE,,F,
+5,,,,0,5,,8532,cd833878-b4e6-3379-a178-56eb8ed7dc7b,GENERAL PRACTICE,,F,

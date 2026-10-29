@@ -1,0 +1,12 @@
+{
+  "transactionTime": "2026-10-28T21:39:38Z",
+  "request": "http://localhost:8000/$export",
+  "requiresAccessToken": false,
+  "output": [
+    {"type": "Patient", "url": "http://localhost:8000/Patient.ndjson"},
+    {"type": "Encounter", "url": "http://localhost:8000/Encounter.ndjson"},
+    {"type": "Condition", "url": "http://localhost:8000/Condition.ndjson"},
+    {"type": "Observation", "url": "http://localhost:8000/Observation.ndjson.gz"}
+  ],
+  "error": []
+}

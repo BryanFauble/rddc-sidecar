@@ -1,0 +1,8 @@
+table,column,description
+patients,id,Registry participant code
+patients,sex,Sex at birth
+patients,birth_year,Year of birth
+visits,id,Visit code
+visits,patient_id,Participant
+visits,visit_date,Visit date
+visits,site,Site code

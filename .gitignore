@@ -1,0 +1,13 @@
+/target/
+# Synthea jar and generated synthetic data are fetched/generated locally
+/synthea/
+/testdata/
+# Fuzzing
+/fuzz/target/
+/fuzz/corpus/
+/fuzz/artifacts/
+/fuzz/coverage/
+# Python helpers
+__pycache__/
+.venv/
+/fuzz/Cargo.lock

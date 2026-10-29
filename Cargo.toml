@@ -1,0 +1,17 @@
+[workspace]
+resolver = "2"
+members = ["crates/rddc-sidecar-core", "crates/rddc-sidecar"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0"
+repository = "https://github.com/rare-disease-data-commons/rddc-sidecar"
+
+[workspace.dependencies]
+rddc-sidecar-core = { path = "crates/rddc-sidecar-core" }
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = true

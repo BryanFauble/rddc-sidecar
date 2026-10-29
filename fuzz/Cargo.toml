@@ -1,0 +1,29 @@
+[package]
+name = "rddc-sidecar-fuzz"
+version = "0.0.0"
+publish = false
+edition = "2021"
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4"
+rddc-sidecar-core = { path = "../crates/rddc-sidecar-core" }
+
+# Not part of the main workspace; run with `cargo +nightly fuzz run <target>`.
+[workspace]
+
+[[bin]]
+name = "sidecar_parser"
+path = "fuzz_targets/sidecar_parser.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "detect"
+path = "fuzz_targets/detect.rs"
+test = false
+doc = false
+bench = false

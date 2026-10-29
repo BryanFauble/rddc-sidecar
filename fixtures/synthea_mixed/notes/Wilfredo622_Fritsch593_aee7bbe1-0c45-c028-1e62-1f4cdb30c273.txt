@@ -1,0 +1,660 @@
+
+2016-12-29
+
+# Chief Complaint
+No complaints.
+
+# History of Present Illness
+Wilfredo622 is a 5 year-old nonhispanic white male.
+
+# Social History
+ Patient has never smoked.
+
+
+Patient comes from a middle socioeconomic background.
+
+Patient currently has Blue Cross Blue Shield.
+
+# Allergies
+No Known Allergies.
+
+# Medications
+No Active Medications.
+
+# Assessment and Plan
+Patient is presenting with medication review due (situation). 
+
+
+## Plan
+Patient was given the following immunizations: influenza, split virus, trivalent, pf. 
+The following lab reports were completed:
+- cbc panel - blood by automated count
+
+
+
+2018-01-04
+
+# Chief Complaint
+No complaints.
+
+# History of Present Illness
+Wilfredo622 is a 6 year-old nonhispanic white male.
+
+# Social History
+ Patient has never smoked.
+
+
+Patient comes from a middle socioeconomic background.
+
+Patient currently has Blue Cross Blue Shield.
+
+# Allergies
+No Known Allergies.
+
+# Medications
+No Active Medications.
+
+# Assessment and Plan
+
+
+
+## Plan
+Patient was given the following immunizations: influenza, split virus, trivalent, pf. 
+The following procedures were conducted:
+- medication reconciliation (procedure)
+
+
+
+2019-01-10
+
+# Chief Complaint
+No complaints.
+
+# History of Present Illness
+Wilfredo622 is a 7 year-old nonhispanic white male.
+
+# Social History
+ Patient has never smoked.
+
+
+Patient comes from a middle socioeconomic background.
+
+Patient currently has Blue Cross Blue Shield.
+
+# Allergies
+No Known Allergies.
+
+# Medications
+No Active Medications.
+
+# Assessment and Plan
+Patient is presenting with medication review due (situation). 
+
+
+## Plan
+Patient was given the following immunizations: influenza, split virus, trivalent, pf. 
+The following procedures were conducted:
+- medication reconciliation (procedure)
+
+
+
+2019-12-04
+
+# Chief Complaint
+No complaints.
+
+# History of Present Illness
+Wilfredo622 is a 8 year-old nonhispanic white male.
+
+# Social History
+ Patient has never smoked.
+
+
+Patient comes from a middle socioeconomic background.
+
+Patient currently has Blue Cross Blue Shield.
+
+# Allergies
+No Known Allergies.
+
+# Medications
+No Active Medications.
+
+# Assessment and Plan
+Patient is presenting with fracture of bone (disorder), fracture of forearm (disorder). 
+
+
+## Plan
+
+The following procedures were conducted:
+- plain x-ray of humerus (procedure)
+- bone immobilization (procedure)
+The patient was prescribed the following medications:
+- acetaminophen 160 mg chewable tablet
+The patient was placed on a careplan:
+- fracture care (regime/therapy)
+
+
+
+2020-01-16
+
+# Chief Complaint
+No complaints.
+
+# History of Present Illness
+Wilfredo622 is a 9 year-old nonhispanic white male.
+
+# Social History
+ Patient has never smoked.
+
+
+Patient comes from a middle socioeconomic background.
+
+Patient currently has Blue Cross Blue Shield.
+
+# Allergies
+No Known Allergies.
+
+# Medications
+No Active Medications.
+
+# Assessment and Plan
+Patient is presenting with medication review due (situation). 
+
+
+## Plan
+Patient was given the following immunizations: influenza, split virus, trivalent, pf. 
+The following procedures were conducted:
+- medication reconciliation (procedure)
+- assessment using morse fall scale (procedure)
+The following lab reports were completed:
+- morse fall scale panel
+
+
+
+2020-01-28
+
+# Chief Complaint
+No complaints.
+
+# History of Present Illness
+Wilfredo622 is a 9 year-old nonhispanic white male.
+
+# Social History
+ Patient has never smoked.
+
+
+Patient comes from a middle socioeconomic background.
+
+Patient currently has Blue Cross Blue Shield.
+
+# Allergies
+No Known Allergies.
+
+# Medications
+No Active Medications.
+
+# Assessment and Plan
+Patient is presenting with suspected disease caused by severe acute respiratory coronavirus 2 (situation). 
+
+
+## Plan
+
+
+
+
+2020-12-03
+
+# Chief Complaint
+No complaints.
+
+# History of Present Illness
+Wilfredo622 is a 9 year-old nonhispanic white male.
+
+# Social History
+ Patient has never smoked.
+
+
+Patient comes from a middle socioeconomic background.
+
+Patient currently has Blue Cross Blue Shield.
+
+# Allergies
+No Known Allergies.
+
+# Medications
+No Active Medications.
+
+# Assessment and Plan
+Patient is presenting with cough (finding), sputum finding (finding), fatigue (finding), fever (finding), loss of taste (finding), disease caused by severe acute respiratory syndrome coronavirus 2 (disorder). 
+
+
+## Plan
+
+The following procedures were conducted:
+- face mask (physical object)
+The following lab reports were completed:
+- respiratory pathogens dna and rna panel - respiratory system specimen by naa with probe detection
+- sars-cov-2 (covid-19) rna panel - respiratory system specimen by naa with probe detection
+The patient was placed on a careplan:
+- infectious disease care plan (record artifact)
+- infectious disease care plan (record artifact)
+
+
+
+2021-01-21
+
+# Chief Complaint
+No complaints.
+
+# History of Present Illness
+Wilfredo622 is a 10 year-old nonhispanic white male.
+
+# Social History
+ Patient has never smoked.
+
+
+Patient comes from a middle socioeconomic background.
+
+Patient currently has Blue Cross Blue Shield.
+
+# Allergies
+No Known Allergies.
+
+# Medications
+No Active Medications.
+
+# Assessment and Plan
+Patient is presenting with medication review due (situation). 
+
+
+## Plan
+Patient was given the following immunizations: influenza, split virus, trivalent, pf. 
+
+
+
+2021-08-21
+
+# Chief Complaint
+No complaints.
+
+# History of Present Illness
+Wilfredo622 is a 10 year-old nonhispanic white male.
+
+# Social History
+ Patient has never smoked.
+
+
+Patient comes from a middle socioeconomic background.
+
+Patient currently has Blue Cross Blue Shield.
+
+# Allergies
+No Known Allergies.
+
+# Medications
+No Active Medications.
+
+# Assessment and Plan
+Patient is presenting with streptococcal sore throat (disorder). 
+
+
+## Plan
+
+The patient was prescribed the following medications:
+- penicillin v potassium 250 mg oral tablet
+
+
+
+2022-01-27
+
+# Chief Complaint
+No complaints.
+
+# History of Present Illness
+Wilfredo622 is a 11 year-old nonhispanic white male.
+
+# Social History
+ Patient has never smoked.
+
+
+Patient comes from a middle socioeconomic background.
+
+Patient currently has Blue Cross Blue Shield.
+
+# Allergies
+No Known Allergies.
+
+# Medications
+No Active Medications.
+
+# Assessment and Plan
+
+
+
+## Plan
+Patient was given the following immunizations: tdap, influenza, split virus, trivalent, pf, hpv, quadrivalent, meningococcal mcv4p. 
+The following lab reports were completed:
+- cbc panel - blood by automated count
+
+
+
+2023-02-02
+
+# Chief Complaint
+No complaints.
+
+# History of Present Illness
+Wilfredo622 is a 12 year-old nonhispanic white male.
+
+# Social History
+ Patient has never smoked.
+
+
+Patient comes from a middle socioeconomic background.
+
+Patient currently has Blue Cross Blue Shield.
+
+# Allergies
+No Known Allergies.
+
+# Medications
+No Active Medications.
+
+# Assessment and Plan
+
+
+
+## Plan
+Patient was given the following immunizations: influenza, split virus, trivalent, pf, hpv, quadrivalent. 
+The following procedures were conducted:
+- patient referral for dental care (procedure)
+
+
+
+2023-02-09
+
+# Chief Complaint
+No complaints.
+
+# History of Present Illness
+Wilfredo622 is a 12 year-old nonhispanic white male.
+
+# Social History
+ Patient has never smoked.
+
+
+Patient comes from a middle socioeconomic background.
+
+Patient currently has Blue Cross Blue Shield.
+
+# Allergies
+No Known Allergies.
+
+# Medications
+No Active Medications.
+
+# Assessment and Plan
+
+
+
+## Plan
+
+The following procedures were conducted:
+- dental consultation and report (procedure)
+- dental care (regime/therapy)
+- removal of supragingival plaque and calculus from all teeth using dental instrument (procedure)
+- removal of subgingival plaque and calculus from all teeth using dental instrument (procedure)
+- dental plain x-ray bitewing (procedure)
+- examination of gingivae (procedure)
+- dental fluoride treatment (procedure)
+- oral health education (procedure)
+The patient was prescribed the following medications:
+- sodium fluoride 0.0272 mg/mg oral gel
+
+
+
+2024-02-08
+
+# Chief Complaint
+No complaints.
+
+# History of Present Illness
+Wilfredo622 is a 13 year-old nonhispanic white male.
+
+# Social History
+ Patient has never smoked.
+
+
+Patient comes from a middle socioeconomic background.
+
+Patient currently has Blue Cross Blue Shield.
+
+# Allergies
+No Known Allergies.
+
+# Medications
+No Active Medications.
+
+# Assessment and Plan
+
+
+
+## Plan
+Patient was given the following immunizations: influenza, split virus, trivalent, pf, hpv, quadrivalent. 
+The following procedures were conducted:
+- medication reconciliation (procedure)
+- depression screening (procedure)
+- depression screening using patient health questionnaire nine item score (procedure)
+- assessment of substance use (procedure)
+- assessment using car, relax, alone, forget, friends, trouble screening test (procedure)
+- anticipatory guidance (procedure)
+- patient referral for dental care (procedure)
+The following lab reports were completed:
+- patient health questionnaire-9: modified for teens [reported.phq.teen]
+
+
+
+2024-02-22
+
+# Chief Complaint
+No complaints.
+
+# History of Present Illness
+Wilfredo622 is a 13 year-old nonhispanic white male.
+
+# Social History
+ Patient has never smoked.
+
+
+Patient comes from a middle socioeconomic background.
+
+Patient currently has Blue Cross Blue Shield.
+
+# Allergies
+No Known Allergies.
+
+# Medications
+No Active Medications.
+
+# Assessment and Plan
+Patient is presenting with primary dental caries (disorder). 
+
+
+## Plan
+
+The following procedures were conducted:
+- dental consultation and report (procedure)
+- dental care (regime/therapy)
+- removal of supragingival plaque and calculus from all teeth using dental instrument (procedure)
+- removal of subgingival plaque and calculus from all teeth using dental instrument (procedure)
+- dental plain x-ray bitewing (procedure)
+- examination of gingivae (procedure)
+- restoration of tooth with coverage of all cusps using dental filling material (procedure)
+- oral health education (procedure)
+
+
+
+2025-02-13
+
+# Chief Complaint
+No complaints.
+
+# History of Present Illness
+Wilfredo622 is a 14 year-old nonhispanic white male.
+
+# Social History
+ Patient has never smoked.
+
+
+Patient comes from a middle socioeconomic background.
+
+Patient currently has Blue Cross Blue Shield.
+
+# Allergies
+No Known Allergies.
+
+# Medications
+No Active Medications.
+
+# Assessment and Plan
+Patient is presenting with medication review due (situation), gingivitis (disorder). 
+
+
+## Plan
+Patient was given the following immunizations: influenza, split virus, trivalent, pf. 
+The following procedures were conducted:
+- assessment of anxiety (procedure)
+- assessment of substance use (procedure)
+- assessment using car, relax, alone, forget, friends, trouble screening test (procedure)
+- anticipatory guidance (procedure)
+- patient referral for dental care (procedure)
+The following lab reports were completed:
+- generalized anxiety disorder 7 item (gad-7)
+
+
+
+2025-02-27
+
+# Chief Complaint
+No complaints.
+
+# History of Present Illness
+Wilfredo622 is a 14 year-old nonhispanic white male.
+
+# Social History
+ Patient has never smoked.
+
+
+Patient comes from a middle socioeconomic background.
+
+Patient currently has Blue Cross Blue Shield.
+
+# Allergies
+No Known Allergies.
+
+# Medications
+No Active Medications.
+
+# Assessment and Plan
+
+
+
+## Plan
+
+The following procedures were conducted:
+- dental consultation and report (procedure)
+- dental care (regime/therapy)
+- removal of supragingival plaque and calculus from all teeth using dental instrument (procedure)
+- removal of subgingival plaque and calculus from all teeth using dental instrument (procedure)
+- examination of gingivae (procedure)
+- dental fluoride treatment (procedure)
+- oral health education (procedure)
+The patient was prescribed the following medications:
+- sodium fluoride 0.0272 mg/mg oral gel
+
+
+
+2026-02-19
+
+# Chief Complaint
+No complaints.
+
+# History of Present Illness
+Wilfredo622 is a 15 year-old nonhispanic white male.
+
+# Social History
+ Patient has never smoked.
+
+
+Patient comes from a middle socioeconomic background.
+
+Patient currently has Blue Cross Blue Shield.
+
+# Allergies
+No Known Allergies.
+
+# Medications
+No Active Medications.
+
+# Assessment and Plan
+
+
+
+## Plan
+Patient was given the following immunizations: influenza, split virus, trivalent, pf. 
+The following procedures were conducted:
+- assessment of anxiety (procedure)
+- depression screening (procedure)
+- depression screening using patient health questionnaire nine item score (procedure)
+- assessment of substance use (procedure)
+- assessment using car, relax, alone, forget, friends, trouble screening test (procedure)
+- anticipatory guidance (procedure)
+- patient referral for dental care (procedure)
+The following lab reports were completed:
+- generalized anxiety disorder 7 item (gad-7)
+- patient health questionnaire-9: modified for teens [reported.phq.teen]
+
+
+
+2026-03-05
+
+# Chief Complaint
+No complaints.
+
+# History of Present Illness
+Wilfredo622 is a 15 year-old nonhispanic white male.
+
+# Social History
+ Patient has never smoked.
+
+
+Patient comes from a middle socioeconomic background.
+
+Patient currently has Blue Cross Blue Shield.
+
+# Allergies
+No Known Allergies.
+
+# Medications
+No Active Medications.
+
+# Assessment and Plan
+
+
+
+## Plan
+
+The following procedures were conducted:
+- dental consultation and report (procedure)
+- dental care (regime/therapy)
+- removal of supragingival plaque and calculus from all teeth using dental instrument (procedure)
+- removal of subgingival plaque and calculus from all teeth using dental instrument (procedure)
+- examination of gingivae (procedure)
+- dental fluoride treatment (procedure)
+- oral health education (procedure)
+The patient was prescribed the following medications:
+- sodium fluoride 0.0272 mg/mg oral gel
+
+
+

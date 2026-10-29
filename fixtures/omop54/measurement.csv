@@ -1,0 +1,6 @@
+measurement_id,person_id,measurement_concept_id,measurement_date,measurement_datetime,measurement_time,measurement_type_concept_id,operator_concept_id,value_as_number,value_as_concept_id,unit_concept_id,range_low,range_high,provider_id,visit_occurrence_id,visit_detail_id,measurement_source_value,measurement_source_concept_id,unit_source_value,unit_source_concept_id,value_source_value,measurement_event_id,meas_event_field_concept_id
+1,8,0,2019-01-27,2019-01-27T17:20:06,,32817,,54.3,,0,,,,8,,8302-2,0,cm,,54.3,,0
+2,5,0,2017-09-29,2017-09-29T15:17:23,,32817,,5.9,,0,,,,21,,4548-4,0,%,,5.9,,0
+3,8,0,2019-01-27,2019-01-27T17:20:06,,32817,,0.0,,0,,,,8,,72514-3,0,{score},,0.0,,0
+4,7,0,2019-08-22,2019-08-22T20:33:30,,32817,,51.2,,0,,,,7,,8302-2,0,cm,,51.2,,0
+5,8,0,2019-01-27,2019-01-27T17:20:06,,32817,,4.6,,0,,,,8,,29463-7,0,kg,,4.6,,0

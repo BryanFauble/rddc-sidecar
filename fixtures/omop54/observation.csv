@@ -1,0 +1,6 @@
+observation_id,person_id,observation_concept_id,observation_date,observation_datetime,observation_type_concept_id,value_as_number,value_as_string,value_as_concept_id,qualifier_concept_id,unit_concept_id,provider_id,visit_occurrence_id,visit_detail_id,observation_source_value,observation_source_concept_id,unit_source_value,qualifier_source_value,value_source_value,observation_event_id,obs_event_field_concept_id
+1,7,0,2019-08-22,2019-08-22T20:33:30,32817,,Never smoked tobacco (finding),,,,,7,,72166-2,0,,,Never smoked tobacco (finding),,0
+2,1,0,2016-11-08,2016-11-08T17:46:25,32817,,Never smoked tobacco (finding),,,,,10,,72166-2,0,,,Never smoked tobacco (finding),,0
+3,7,0,2019-09-26,2019-09-26T20:33:30,32817,,Never smoked tobacco (finding),,,,,31,,72166-2,0,,,Never smoked tobacco (finding),,0
+4,5,0,2017-09-29,2017-09-29T15:17:23,32817,,Never smoked tobacco (finding),,,,,21,,72166-2,0,,,Never smoked tobacco (finding),,0
+5,5,0,2017-09-29,2017-09-29T15:53:52,32817,,No,,,,,21,,76501-6,0,,,No,,0
