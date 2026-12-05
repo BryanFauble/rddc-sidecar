@@ -63,6 +63,11 @@ enum Command {
     /// Draft _sidecar.json for a batch directory, then validate it.
     Generate {
         batch_dir: PathBuf,
+        /// CSV of per-file declarations (key, class, subject_id, id_system, sha256, md5) for
+        /// values detection cannot find. Files it does not list are still described. Repeat a
+        /// key for a file with several subjects.
+        #[arg(long, value_name = "CSV")]
+        files: Option<PathBuf>,
         #[command(flatten)]
         g: GenerateArgs,
     },
@@ -72,7 +77,7 @@ enum Command {
     Confirm(ConfirmArgs),
     /// Write a file-free sidecar for a withdrawal, restriction or consent batch.
     Notice(NoticeArgs),
-    /// Start from a contributor manifest CSV (key, class, sha256, md5, subject_id).
+    /// Describe only the files listed in a manifest CSV (key, class, subject_id, id_system, sha256, md5).
     FromTable {
         manifest: PathBuf,
         batch_dir: PathBuf,
@@ -321,10 +326,13 @@ fn main() -> ExitCode {
 
 fn run(cmd: Command, ui: &Ui) -> Result<ExitCode> {
     match cmd {
-        Command::Generate { batch_dir, g } => generate_cmd(&batch_dir, &g, None, ui),
+        Command::Generate { batch_dir, files, g } => {
+            let m = files.as_deref().map(manifest::read_manifest).transpose()?;
+            generate_cmd(&batch_dir, &g, m, false, ui)
+        }
         Command::FromTable { manifest, batch_dir, g } => {
             let m = manifest::read_manifest(&manifest)?;
-            generate_cmd(&batch_dir, &g, Some(m), ui)
+            generate_cmd(&batch_dir, &g, Some(m), true, ui)
         }
         Command::Validate(a) => validate_cmd(&a, ui),
         Command::Confirm(a) => confirm_cmd(&a, ui),
@@ -384,7 +392,13 @@ fn key_in(dir: &Path, path: &Path) -> Option<String> {
     Some(parts?.join("/"))
 }
 
-fn generate_cmd(batch_dir: &Path, g: &GenerateArgs, manifest: Option<manifest::Manifest>, ui: &Ui) -> Result<ExitCode> {
+fn generate_cmd(
+    batch_dir: &Path,
+    g: &GenerateArgs,
+    manifest: Option<manifest::Manifest>,
+    manifest_only_listed: bool,
+    ui: &Ui,
+) -> Result<ExitCode> {
     if !batch_dir.is_dir() {
         bail!("{} is not a directory", batch_dir.display());
     }
@@ -427,6 +441,7 @@ fn generate_cmd(batch_dir: &Path, g: &GenerateArgs, manifest: Option<manifest::M
         us_core: g.us_core.clone(),
         follow_symlinks: g.follow_symlinks,
         manifest,
+        manifest_only_listed,
     };
     let show_progress = !ui.quiet && std::io::stderr().is_terminal();
     let progress = |done: usize, total: usize| {

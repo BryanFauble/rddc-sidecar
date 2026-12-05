@@ -158,6 +158,16 @@ finds no subjects in plain tabular files (it does not guess a subject
 column), so such a batch fails until subjects are supplied, for example via
 the `subject_id` column of a `from-table` manifest.
 
+**File tables.** `generate --files` and `from-table` share one CSV reader
+(`manifest.rs`). `from-table` describes only the listed files; `generate
+--files` describes every file and applies the table to the ones it lists. A
+key that is not in the directory is a usage error in both. A repeated key adds
+a subject; its other columns must be empty or equal to the first row's.
+Declared subjects enter the subject table with the row's `id_system`
+(`contributor` by default), and a declared `subjectIds` replaces detected ones.
+A documentation file with nothing to document is written without `about`,
+since the schema does not allow an empty list.
+
 **Register checks.** `register.mismatch` checks the bucket and batch prefix
 of every sidecar. `register.descriptor_stale` also fires when the sidecar has
 no `registerVersion`.

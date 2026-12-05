@@ -238,6 +238,95 @@ fn from_table_verifies_checksums() {
 }
 
 #[test]
+fn generate_files_table_adds_to_detection() {
+    let (_tmp, dir) = batch("tabular_join");
+    let n_files = walk(&dir);
+    std::fs::create_dir_all(dir.join("docs")).unwrap();
+    std::fs::create_dir_all(dir.join("guide")).unwrap();
+    std::fs::write(dir.join("docs/note.txt"), "seen in clinic").unwrap();
+    std::fs::write(dir.join("guide/guide.txt"), "how to read the tables").unwrap();
+    let table = dir.parent().unwrap().join("files.csv");
+    let gen = |extra: &[&str]| {
+        let d = dir.display().to_string();
+        let t = table.display().to_string();
+        let mut a = vec![
+            "generate",
+            &d,
+            "--files",
+            &t,
+            "--contributor-id",
+            "c",
+            "--contributor-contact",
+            "c@example.org",
+            "--source-id",
+            "s",
+            "--bucket",
+            "rddc-x",
+            "--prefix",
+            "p/",
+            "--batch-id",
+            "b",
+            "--synthetic",
+            "--attest-direct-identifiers-removed",
+            "--force",
+        ];
+        a.extend_from_slice(extra);
+        run(&a)
+    };
+    // Without declarations the two text files are clinical documents with no subject.
+    std::fs::write(&table, "key\n").unwrap();
+    let o = gen(&[]);
+    assert_eq!(code(&o), 1);
+    let err = String::from_utf8_lossy(&o.stderr);
+    assert!(err.contains("docs/note.txt: ClinicalDocumentFile needs subjectIds") && err.contains("--files"), "{err}");
+
+    std::fs::write(
+        &table,
+        "key,class,subject_id,id_system\n\
+         docs/note.txt,,R002,omop_person_id\n\
+         docs/note.txt,,R001,\n\
+         guide/guide.txt,DocumentationFile,,\n",
+    )
+    .unwrap();
+    gen(&[]);
+    let doc: Value = serde_json::from_slice(&std::fs::read(dir.join("_sidecar.json")).unwrap()).unwrap();
+    let files: Vec<&Value> =
+        doc["distribution"].as_array().unwrap().iter().filter(|d| d["@type"] == "cr:FileObject").collect();
+    assert_eq!(files.len(), n_files + 2, "unlisted files are still described");
+    let by_key = |k: &str| *files.iter().find(|f| f["contentUrl"] == k).unwrap();
+    let note = by_key("docs/note.txt");
+    assert_eq!(note["additionalType"], "rddc:ClinicalDocumentFile");
+    assert_eq!(note["subjectIds"], serde_json::json!(["R001", "R002"]));
+    let guide = by_key("guide/guide.txt");
+    assert_eq!(guide["additionalType"], "rddc:DocumentationFile");
+    assert!(guide.get("about").is_none(), "an empty `about` is left out");
+    let subjects = doc["subjects"].as_array().unwrap();
+    for id in ["R001", "R002"] {
+        assert!(subjects.iter().any(|s| s["subjectId"] == id && s["idSystem"] == "omop_person_id"), "{id}");
+    }
+    // The schema stage accepts what the generator wrote.
+    let o = run(&["validate", &dir.join("_sidecar.json").display().to_string(), "--format", "json"]);
+    let report: Value = serde_json::from_slice(&o.stdout).unwrap();
+    let schema: Vec<&Value> =
+        report["findings"].as_array().unwrap().iter().filter(|f| f["rule"] == "schema.invalid").collect();
+    assert!(schema.is_empty(), "{schema:?}");
+
+    // A key that is not in the directory is a usage error.
+    std::fs::write(&table, "key,class\nmissing.txt,GenericFile\n").unwrap();
+    let o = gen(&[]);
+    assert_eq!(code(&o), 2);
+    assert!(String::from_utf8_lossy(&o.stderr).contains("missing.txt"));
+}
+
+fn walk(dir: &Path) -> usize {
+    std::fs::read_dir(dir)
+        .unwrap()
+        .map(|e| e.unwrap())
+        .map(|e| if e.file_type().unwrap().is_dir() { walk(&e.path()) } else { 1 })
+        .sum()
+}
+
+#[test]
 fn schema_and_version() {
     let o = run(&["--version"]);
     let v = String::from_utf8_lossy(&o.stdout);

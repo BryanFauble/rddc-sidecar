@@ -141,7 +141,12 @@ pub struct GenerateOptions {
     /// US Core version for FHIR sets, or `none`.
     pub us_core: Option<String>,
     pub follow_symlinks: bool,
+    /// Per-file declarations from a contributor table.
     pub manifest: Option<Manifest>,
+    /// Describe only the files the table lists (`from-table`). When false
+    /// (`generate --files`), every file is described and the table adds to
+    /// what detection finds.
+    pub manifest_only_listed: bool,
 }
 
 /// A generated sidecar and notes for the contributor.
@@ -201,11 +206,13 @@ pub(crate) fn generate_from(
                 missing.join(", ")
             )));
         }
-        let unlisted = objs.iter().filter(|o| !m.rows.contains_key(&o.key)).count();
-        if unlisted > 0 {
-            notes.push(format!("{unlisted} files in the directory are not in the manifest and are not described"));
+        if opts.manifest_only_listed {
+            let unlisted = objs.iter().filter(|o| !m.rows.contains_key(&o.key)).count();
+            if unlisted > 0 {
+                notes.push(format!("{unlisted} files in the directory are not in the manifest and are not described"));
+            }
+            objs.retain(|o| m.rows.contains_key(&o.key));
         }
-        objs.retain(|o| m.rows.contains_key(&o.key));
     }
 
     // Detection, in parallel; results stay in key order.
@@ -262,7 +269,12 @@ pub(crate) fn generate_from(
             notes.push(format!("{}: {n}", it.key));
         }
         if it.det.class.requires_subject_ids() && it.det.subjects.is_empty() && it.subject_ids_override.is_none() {
-            notes.push(format!("{}: no subject found; set subjectIds", it.key));
+            notes.push(format!(
+                "{}: {} needs subjectIds and none were found; list the file in a --files table with a subject_id, or \
+                 with another class (DocumentationFile if it is not about a subject)",
+                it.key,
+                it.det.class.local_name()
+            ));
         }
     }
 
@@ -412,7 +424,7 @@ pub(crate) fn subject_table(subjects: BTreeSet<SubjectKey>) -> Vec<SubjectEntry>
 fn apply_manifest(items: &mut [Item], m: &Manifest) -> Result<()> {
     let mut mismatched = Vec::new();
     for it in items.iter_mut() {
-        let row = &m.rows[&it.key];
+        let Some(row) = m.rows.get(&it.key) else { continue };
         let dg = it.det.digests.as_ref().expect("generation hashes every file");
         if row.sha256.as_ref().is_some_and(|s| !s.eq_ignore_ascii_case(&dg.sha256))
             || row.md5.as_ref().is_some_and(|s| !s.eq_ignore_ascii_case(&dg.md5))
@@ -424,9 +436,11 @@ fn apply_manifest(items: &mut [Item], m: &Manifest) -> Result<()> {
             it.det.origins.retain(|o| o.field_path != "/additionalType");
             it.extra_origins.push(note("/additionalType", Origin::Declared, "manifest", None));
         }
-        if let Some(sid) = &row.subject_id {
-            it.declared_subjects.push((IdSystem::Contributor, None, sid.clone()));
-            it.subject_ids_override = Some(vec![sid.clone()]);
+        if !row.subject_ids.is_empty() {
+            let system = row.id_system.unwrap_or(IdSystem::Contributor);
+            it.declared_subjects.extend(row.subject_ids.iter().map(|sid| (system, None, sid.clone())));
+            it.subject_ids_override =
+                Some(row.subject_ids.iter().cloned().collect::<BTreeSet<_>>().into_iter().collect());
             it.extra_origins.push(note("/subjectIds", Origin::Declared, "manifest", None));
         }
     }
@@ -611,10 +625,14 @@ fn resolve_cross_file(items: &mut [Item]) {
                     } else {
                         siblings
                     };
-                    items[i].about = Some(siblings.iter().map(|&j| ids[j].clone()).collect());
-                    items[i].extra_origins.push(note("/about", Origin::Inferred, "name.dictionary", Some(0.7)));
+                    // `about` is optional but may not be empty.
                     if siblings.is_empty() {
-                        items[i].det.notes.push("documentation file with nothing to document in its directory".into());
+                        items[i].det.notes.push(
+                            "documentation file with nothing to document in its directory; `about` is left out".into(),
+                        );
+                    } else {
+                        items[i].about = Some(siblings.iter().map(|&j| ids[j].clone()).collect());
+                        items[i].extra_origins.push(note("/about", Origin::Inferred, "name.dictionary", Some(0.7)));
                     }
                 }
             }
@@ -666,7 +684,7 @@ fn file_object(it: &Item, header: &SensitivityDeclaration) -> FileObject {
         FileClass::FhirResourceFile | FileClass::FhirNdjsonFile => f.resource_type = d.resource_type.clone(),
         FileClass::OmopTableFile => f.cdm_table = d.cdm_table.clone(),
         FileClass::DocumentationFile => {
-            f.about = Some(it.about.clone().unwrap_or_default().into_iter().map(NodeRef::new).collect())
+            f.about = it.about.clone().filter(|a| !a.is_empty()).map(|a| a.into_iter().map(NodeRef::new).collect())
         }
         FileClass::FastqFile => f.paired_with = it.paired_with.clone().map(NodeRef::new),
         FileClass::IndexFile => f.index_of = it.index_of.clone().map(NodeRef::new),

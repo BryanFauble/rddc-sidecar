@@ -73,8 +73,11 @@ rddc-sidecar generate ./batch --source rddc_source.json --batch-id 2026-11-b02 \
 rddc-sidecar notice withdraw --subjects withdraw.csv --notice-ref govern:notice/2026-0117 \
     --source rddc_source.json --batch-id 2026-11-w01 --attest-direct-identifiers-removed
 
-# Start from a manifest CSV (key[, class, sha256, md5, subject_id]); checksums are verified.
-# class names an RDDC file class (e.g. ConsentFile) and so sets the file's modality
+# Declare what detection cannot find: a file's class or its subjects (see "File tables")
+rddc-sidecar generate ./batch --files files.csv --source rddc_source.json --batch-id b01 \
+    --attest-direct-identifiers-removed
+
+# Describe only the files a manifest CSV lists; its checksums are verified
 rddc-sidecar from-table manifest.csv ./batch --source rddc_source.json --batch-id b01 \
     --attest-direct-identifiers-removed
 
@@ -98,6 +101,34 @@ Exit status: 0 no errors (warnings allowed), 1 errors, 2 usage or I/O failure.
 Reports never contain data values, only rule IDs, JSON pointers, file keys and
 column names. Text output shortens file keys that are themselves flagged as
 identifiers.
+
+## File tables
+
+`generate --files` and `from-table` read the same CSV. Only `key` is required.
+
+| Column | Meaning |
+| --- | --- |
+| `key` | File path relative to the batch directory |
+| `class` | RDDC file class, for example `ConsentFile`, when detection picks another. The class sets the file's modality |
+| `subject_id` | A subject the file is about. Repeat the key, one row per subject |
+| `id_system` | `idSystem` of the subject IDs (default `contributor`) |
+| `sha256`, `md5` | Expected checksums. A mismatch stops generation |
+
+```csv
+key,class,subject_id,id_system
+reports/R001.txt,,P001,
+results/results.json,GeneticTestResultFile,P001,
+results/results.json,,P002,
+docs/guide.md,DocumentationFile,,
+```
+
+With `generate --files`, every file in the directory is described and the table
+adds to what detection finds. With `from-table`, only the listed files are
+described. Some classes are never detected and can only be declared here:
+`ConsentFile`, `IntakeFormFile`, `GeneticTestResultFile`,
+`DifferentialDiagnosisFile`, `FacialImagingFile`, `GeneExpressionFile` and the
+sensor classes. Fields specific to those classes (for example `formDefinition`)
+are not set by the table yet and must be added by hand.
 
 ## File types detected
 
