@@ -152,8 +152,8 @@ are not set by the table yet and must be added by hand.
 | CSV/TSV/Parquet matching a CDM 5.4 table | `OmopTableFile` |
 | C-CDA `ClinicalDocument` | `CcdaDocumentFile` |
 | Other tables, JSON Lines | `TabularFile` (joins inferred within a directory) |
-| `*dictionary*`, `*codebook*`, `README*` | `DocumentationFile` |
-| Text, PDF, RTF | `ClinicalDocumentFile` |
+| `*dictionary*`, `*codebook*`, `README*`, Markdown under a `docs/` directory | `DocumentationFile` |
+| Other text, PDF, RTF | `ClinicalDocumentFile` |
 | FASTQ / BAM with or without `@SQ` / CRAM | `FastqFile` / `BamFile`, `UnalignedBamFile` / `CramFile` |
 | VCF | `GermlineVariantFile`, or `SomaticVariantFile` when the header names a tumor sample or somatic caller (inferred) |
 | `.bai/.crai/.tbi/.csi` | `IndexFile` |

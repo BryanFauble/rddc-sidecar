@@ -305,6 +305,13 @@ pub(crate) fn is_dictionary_name(name: &str) -> bool {
     l.contains("dictionary") || l.contains("codebook") || l.starts_with("readme")
 }
 
+/// A Markdown file under a directory named `docs`: project documentation,
+/// not a clinical note.
+fn is_docs_markdown(key: &str) -> bool {
+    let (dir, _, _, _) = split_key(key);
+    matches!(content_ext(key).as_str(), "md" | "markdown") && dir.split('/').any(|d| d.eq_ignore_ascii_case("docs"))
+}
+
 /// The imaging technique from the DICOM Modality attribute (0008,0060) in
 /// the head, explicit or implicit VR little endian.
 fn dicom_technique(head: &[u8]) -> Option<ImagingTechnique> {
@@ -393,7 +400,7 @@ fn detect_content(key: &str, head: &[u8], full: &mut dyn BufRead, opts: &DetectO
         Kind::Ndjson => fhir::detect_ndjson(stem, full, opts)?,
         Kind::Delimited(delim) => tabular::detect(name, stem, delim, full, opts)?,
         Kind::Text => {
-            if is_dictionary_name(name) {
+            if is_dictionary_name(name) || is_docs_markdown(key) {
                 Detection::new(FileClass::DocumentationFile, "text/plain")
             } else {
                 let mut d = Detection::new(FileClass::ClinicalDocumentFile, "text/plain");
@@ -445,6 +452,19 @@ mod tests {
         let d = run("notes/n1.txt", b"Patient seen today.\n");
         assert_eq!(d.class, FileClass::ClinicalDocumentFile);
         assert!(d.flags.contains(&Flag::ContainsFreeText));
+    }
+
+    #[test]
+    fn markdown_under_docs_is_documentation() {
+        for key in ["docs/model-guide.md", "site/Docs/api/usage.markdown", "docs/guide.md.gz"] {
+            let d = run(key, b"# Guide\n");
+            assert_eq!(d.class, FileClass::DocumentationFile, "{key}");
+            assert!(!d.flags.contains(&Flag::ContainsFreeText), "{key}");
+        }
+        // Markdown elsewhere and other text under docs/ stay clinical documents.
+        for key in ["notes/visit.md", "docs/visit.txt", "mydocs/visit.md"] {
+            assert_eq!(run(key, b"# Visit\n").class, FileClass::ClinicalDocumentFile, "{key}");
+        }
     }
 
     #[test]

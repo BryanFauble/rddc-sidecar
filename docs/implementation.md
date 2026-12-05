@@ -112,6 +112,11 @@ fixes, and the validator uses the class's value as the file's effective
 flag. `sensitivity.free_text_contradiction` compares the batch's
 `containsFreeText` with `ClinicalDocumentFile`, which fixes it.
 
+**Documentation by path.** A Markdown file (`.md`, `.markdown`) under a
+directory named `docs` at any depth is a `DocumentationFile`. Other text stays
+a `ClinicalDocumentFile`, the cautious default: it is flagged as free text and
+needs `subjectIds`.
+
 **Compression.** BAM, CRAM and index files compress themselves: they carry
 no `compression` and `conformance.compression` does not flag their magic.
 Other BGZF files (`.vcf.gz` from bgzip) are `bgzf`, told from gzip by the
