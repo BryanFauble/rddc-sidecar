@@ -3,11 +3,11 @@
 `rddc-sidecar` is the tool contributors to the Rare Disease Data Commons (RDDC) run
 on a batch directory to **generate** its metadata sidecar
 (`_sidecar.json`), **validate** it, and fix validation reports
-before upload. It is a single self-contained binary with no runtime, no network
-access, no Rust toolchain needed on the contributor's machine.
+before upload. It is a single self-contained binary with no runtime and no network
+access needed on the contributor's machine.
 
 A sidecar is a Croissant 1.1 dataset with RDDC extensions. The model is
-governed in [rddc-model](../rddc-model). This
+governed in [rddc-model](https://github.com/Sage-Bionetworks/rddc-model). This
 tool vendors the generated JSON Schema, JSON-LD context and examples from a
 tagged rddc-model release.
 
@@ -18,7 +18,7 @@ tagged rddc-model release.
 
 ## Install
 
-Tagged releases publish binaries for Linux (x86_64, aarch64; static musl),
+Use tagged releases publish binaries for Linux (x86_64, aarch64; static musl),
 macOS (arm64, x86_64) and Windows (x86_64) as GitHub release assets with
 SHA-256 sums (`.github/workflows/release.yml`). To build from source:
 
@@ -26,7 +26,7 @@ SHA-256 sums (`.github/workflows/release.yml`). To build from source:
 cargo build --release          # target/release/rddc-sidecar
 ```
 
-## Use
+## Usage
 
 The **source descriptor** (`rddc_source.json`) is issued by the ACT at
 onboarding. It carries contributor ID, source ID, bucket, prefix pattern
@@ -49,8 +49,8 @@ rddc-sidecar validate ./batch/_sidecar.json --format json      # machine-readabl
 rddc-sidecar inspect ./batch/_sidecar.json
 ```
 
-Then upload the data files first **and the sidecar last** (`aws s3 sync` or the
-Synapse client). This tool does not upload. Do not upload
+Then upload the data files first **and the sidecar last** (the
+Synapse client/provided scripts). This tool **does not upload**. Do not upload
 `_sidecar.json.bak`, which `confirm` keeps next to the sidecar.
 
 Without a descriptor, pass in the register values as below. Register checks are
@@ -104,12 +104,12 @@ identifiers.
 
 ## File tables
 
-`generate --files` and `from-table` read the same CSV. Only `key` is required.
+`generate --files` and `from-table` read the same CSV. Only `key` (the file path) is required.
 
 | Column | Meaning |
 | --- | --- |
 | `key` | File path relative to the batch directory |
-| `class` | RDDC file class, for example `ConsentFile`, when detection picks another. The class sets the file's modality |
+| `class` | RDDC file class, for example `ConsentFile`, to override automated detection |
 | `subject_id` | A subject the file is about. Repeat the key, one row per subject |
 | `id_system` | `idSystem` of the subject IDs (default `contributor`) |
 | `sha256`, `md5` | Expected checksums. A mismatch stops generation |
@@ -121,6 +121,19 @@ results/results.json,GeneticTestResultFile,P001,
 results/results.json,,P002,
 docs/guide.md,DocumentationFile,,
 ```
+
+When the subject ID is in the file path, a pattern replaces the `subject_id`
+rows. It applies to files whose content and table row give no subject, and
+every match in a path is a subject:
+
+```bash
+# files/images/media-0001-02.png  ->  subject patient-0001
+rddc-sidecar generate ./batch --subject-pattern 'media-(\d+)-' --subject-format 'patient-$1' \
+    --subject-id-system fhir_patient_id ...
+```
+
+The ID is the group named `subject`, else the first group, else the whole
+match. `--subject-format` builds it from the groups (`$1`, `${subject}`).
 
 With `generate --files`, every file in the directory is described and the table
 adds to what detection finds. With `from-table`, only the listed files are
@@ -185,7 +198,7 @@ make scale       # 120,000-file C-CDA batch: timings and peak RSS
 The schema is authoritative. Changes need a tagged release, which can then be vendored.
 
 ```bash
-make vendor MODEL_REF=v0.1.0          # from ../rddc-model; MODEL_URL=… to fetch over HTTPS
+make vendor MODEL_REF=v0.1.0          # from a sibling rddc-model checkout; MODEL_URL=… to fetch over HTTPS
 make golden && make test
 ```
 

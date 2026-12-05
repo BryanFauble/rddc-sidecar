@@ -112,6 +112,46 @@ fn with_slash(p: &str) -> String {
     }
 }
 
+/// A contributor's rule for reading subject IDs from file keys
+/// (`--subject-pattern`).
+#[derive(Debug, Clone)]
+pub struct SubjectPattern {
+    regex: regex::Regex,
+    format: String,
+    pub id_system: IdSystem,
+}
+
+impl SubjectPattern {
+    /// `format` builds the ID from a match in the regex crate's replacement
+    /// syntax (`patient-$1`). Without it the ID is the group named `subject`,
+    /// else the first group, else the whole match.
+    pub fn new(pattern: &str, format: Option<&str>, id_system: IdSystem) -> Result<Self> {
+        let regex = regex::Regex::new(pattern).map_err(|e| Error::Usage(format!("--subject-pattern: {e}")))?;
+        let format = match format {
+            Some(f) => f.to_string(),
+            None if regex.capture_names().flatten().any(|n| n == "subject") => "${subject}".to_string(),
+            None if regex.captures_len() > 1 => "${1}".to_string(),
+            None => "${0}".to_string(),
+        };
+        Ok(SubjectPattern { regex, format, id_system })
+    }
+
+    /// The subject IDs in a key: one per match, sorted, without duplicates.
+    pub fn subjects(&self, key: &str) -> Vec<String> {
+        let ids: BTreeSet<String> = self
+            .regex
+            .captures_iter(key)
+            .map(|c| {
+                let mut id = String::new();
+                c.expand(&self.format, &mut id);
+                id
+            })
+            .filter(|id| !id.trim().is_empty())
+            .collect();
+        ids.into_iter().collect()
+    }
+}
+
 /// Options for `generate` (and `from-table`).
 #[derive(Debug, Clone, Default)]
 pub struct GenerateOptions {
@@ -141,6 +181,9 @@ pub struct GenerateOptions {
     /// US Core version for FHIR sets, or `none`.
     pub us_core: Option<String>,
     pub follow_symlinks: bool,
+    /// Subject IDs read from file keys, for files whose content and table
+    /// row give none.
+    pub subject_pattern: Option<SubjectPattern>,
     /// Per-file declarations from a contributor table.
     pub manifest: Option<Manifest>,
     /// Describe only the files the table lists (`from-table`). When false
@@ -257,6 +300,13 @@ pub(crate) fn generate_from(
     if let Some(m) = &opts.manifest {
         apply_manifest(&mut items, m)?;
     }
+    if let Some(p) = &opts.subject_pattern {
+        let matched = apply_subject_pattern(&mut items, p);
+        notes.push(match matched {
+            0 => "--subject-pattern matched no file that lacked subjects".to_string(),
+            n => format!("--subject-pattern set subjectIds on {n} files"),
+        });
+    }
     apply_declarations(&mut items, opts);
 
     // Identity of every file (spec 6.3).
@@ -271,7 +321,8 @@ pub(crate) fn generate_from(
         if it.det.class.requires_subject_ids() && it.det.subjects.is_empty() && it.subject_ids_override.is_none() {
             notes.push(format!(
                 "{}: {} needs subjectIds and none were found; list the file in a --files table with a subject_id, or \
-                 with another class (DocumentationFile if it is not about a subject)",
+                 with another class (DocumentationFile if it is not about a subject), or pass --subject-pattern if the \
+                 ID is in the file name",
                 it.key,
                 it.det.class.local_name()
             ));
@@ -451,6 +502,26 @@ fn apply_manifest(items: &mut [Item], m: &Manifest) -> Result<()> {
         )));
     }
     Ok(())
+}
+
+/// Subjects from the key, where neither content nor the table gave any.
+/// Returns the number of files set.
+fn apply_subject_pattern(items: &mut [Item], p: &SubjectPattern) -> usize {
+    let mut matched = 0;
+    for it in items.iter_mut() {
+        if !it.det.subjects.is_empty() || it.subject_ids_override.is_some() {
+            continue;
+        }
+        let ids = p.subjects(&it.key);
+        if ids.is_empty() {
+            continue;
+        }
+        it.declared_subjects.extend(ids.iter().map(|id| (p.id_system, None, id.clone())));
+        it.subject_ids_override = Some(ids);
+        it.extra_origins.push(note("/subjectIds", Origin::Declared, "option.subject_pattern", None));
+        matched += 1;
+    }
+    matched
 }
 
 fn note(path: &str, origin: Origin, method: &str, confidence: Option<f64>) -> detect::OriginNote {
@@ -1248,6 +1319,20 @@ pub(crate) mod tests_support {
 mod tests {
     use super::tests_support::*;
     use super::*;
+
+    #[test]
+    fn subject_pattern_reads_ids_from_keys() {
+        let p = |re: &str, f: Option<&str>| SubjectPattern::new(re, f, IdSystem::Contributor).unwrap();
+        // First group by default, a template when given.
+        assert_eq!(p(r"media-(\d+)-", None).subjects("files/images/media-0001-02.png"), ["0001"]);
+        assert_eq!(p(r"media-(\d+)-", Some("patient-$1")).subjects("files/images/media-0001-02.png"), ["patient-0001"]);
+        // The group named `subject` wins over the first group.
+        assert_eq!(p(r"(\w+)/(?<subject>P\d+)", None).subjects("notes/P007.txt"), ["P007"]);
+        // No group: the whole match; every match is a subject, sorted and distinct.
+        assert_eq!(p(r"P\d{3}", None).subjects("trio/P003_P001_P003.vcf.gz"), ["P001", "P003"]);
+        assert!(p(r"P\d{3}", None).subjects("docs/README.md").is_empty());
+        assert!(SubjectPattern::new("(", None, IdSystem::Contributor).is_err());
+    }
     use crate::store::mem::MemStore;
 
     fn opts() -> GenerateOptions {

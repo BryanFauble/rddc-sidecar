@@ -311,6 +311,35 @@ fn generate_files_table_adds_to_detection() {
         report["findings"].as_array().unwrap().iter().filter(|f| f["rule"] == "schema.invalid").collect();
     assert!(schema.is_empty(), "{schema:?}");
 
+    // A pattern reads the subject from the path; the table still wins for the files it lists.
+    std::fs::write(dir.join("docs/visit-R003-a.txt"), "follow-up").unwrap();
+    std::fs::write(&table, "key,class,subject_id\ndocs/note.txt,,R001\nguide/guide.txt,DocumentationFile,\n").unwrap();
+    let o = gen(&[
+        "--subject-pattern",
+        r"visit-(R\d+)-",
+        "--subject-format",
+        "sub-$1",
+        "--subject-id-system",
+        "omop_person_id",
+    ]);
+    assert!(String::from_utf8_lossy(&o.stderr).contains("--subject-pattern set subjectIds on 1 files"));
+    let doc: Value = serde_json::from_slice(&std::fs::read(dir.join("_sidecar.json")).unwrap()).unwrap();
+    let dist = doc["distribution"].as_array().unwrap();
+    let visit = dist.iter().find(|f| f["contentUrl"] == "docs/visit-R003-a.txt").unwrap();
+    assert_eq!(visit["subjectIds"], serde_json::json!(["sub-R003"]));
+    assert!(visit["valueOrigins"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|v| v["fieldPath"] == "/subjectIds" && v["origin"] == "declared"));
+    let note = dist.iter().find(|f| f["contentUrl"] == "docs/note.txt").unwrap();
+    assert_eq!(note["subjectIds"], serde_json::json!(["R001"]));
+    let subjects = doc["subjects"].as_array().unwrap();
+    assert!(subjects.iter().any(|s| s["subjectId"] == "sub-R003" && s["idSystem"] == "omop_person_id"));
+    std::fs::remove_file(dir.join("docs/visit-R003-a.txt")).unwrap();
+    let o = gen(&["--subject-pattern", "("]);
+    assert_eq!(code(&o), 2);
+
     // A key that is not in the directory is a usage error.
     std::fs::write(&table, "key,class\nmissing.txt,GenericFile\n").unwrap();
     let o = gen(&[]);

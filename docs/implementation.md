@@ -168,6 +168,14 @@ Declared subjects enter the subject table with the row's `id_system`
 A documentation file with nothing to document is written without `about`,
 since the schema does not allow an empty list.
 
+**Subject pattern.** `--subject-pattern` is a regex searched in the file key.
+It sets `subjectIds` only where detection found no subject and the file table
+gave none, so content and the table both win over it. Every non-overlapping
+match yields a subject (a trio VCF named after three subjects gets three). The
+origin is `declared` (`option.subject_pattern`), not `inferred`: the
+contributor stated the rule, so it needs no confirmation, unlike the built-in
+match of known subject IDs in clinical document names.
+
 **Register checks.** `register.mismatch` checks the bucket and batch prefix
 of every sidecar. `register.descriptor_stale` also fires when the sidecar has
 no `registerVersion`.

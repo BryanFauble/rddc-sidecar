@@ -15,7 +15,8 @@ use rddc_sidecar_core::confirm::{self, Selectors};
 use rddc_sidecar_core::detect::FhirSubject;
 use rddc_sidecar_core::generate::{self, GenerateOptions, IdentityOptions};
 use rddc_sidecar_core::model::{
-    Flag, GenomicsAssay, ImagingTechnique, Interaction, ReferenceGenome, SequencingPlatform, Sidecar, VariantOrigin,
+    Flag, GenomicsAssay, IdSystem, ImagingTechnique, Interaction, ReferenceGenome, SequencingPlatform, Sidecar,
+    VariantOrigin,
 };
 use rddc_sidecar_core::report::Report;
 use rddc_sidecar_core::validate::{self, ValidateOptions};
@@ -157,6 +158,18 @@ struct GenerateArgs {
     /// Patient.identifier system for --fhir-subject identifier.
     #[arg(long, value_name = "URI", required_if_eq("fhir_subject", "identifier"))]
     identifier_system: Option<String>,
+    /// Regex that finds subject IDs in file paths, for files whose content gives none. The ID is
+    /// the group named `subject`, else the first group, else the whole match; every match in a
+    /// path is a subject. Example: 'media-(\d+)-'
+    #[arg(long, value_name = "REGEX")]
+    subject_pattern: Option<String>,
+    /// Builds the subject ID from a --subject-pattern match, for example 'patient-$1'.
+    #[arg(long, value_name = "TEMPLATE", requires = "subject_pattern")]
+    subject_format: Option<String>,
+    /// idSystem of the subject IDs from --subject-pattern.
+    #[arg(long, value_name = "ID_SYSTEM", default_value = "contributor", requires = "subject_pattern",
+          value_parser = clap::builder::PossibleValuesParser::new(IdSystem::ALL.iter().map(|s| s.as_str())))]
+    subject_id_system: String,
     /// Leave matching files out (repeatable).
     #[arg(long, value_name = "GLOB")]
     exclude: Vec<String>,
@@ -440,6 +453,14 @@ fn generate_cmd(
         variant_origin: g.variant_origin.as_deref().and_then(VariantOrigin::parse),
         us_core: g.us_core.clone(),
         follow_symlinks: g.follow_symlinks,
+        subject_pattern: g
+            .subject_pattern
+            .as_deref()
+            .map(|p| {
+                let system = IdSystem::parse(&g.subject_id_system).expect("checked by clap");
+                generate::SubjectPattern::new(p, g.subject_format.as_deref(), system)
+            })
+            .transpose()?,
         manifest,
         manifest_only_listed,
     };
