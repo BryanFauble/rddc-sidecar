@@ -38,10 +38,8 @@ macro_rules! string_enum {
     };
 }
 
-string_enum!(SidecarType { Deposit = "deposit", Derived = "derived" });
-
 string_enum!(Interaction {
-    Upsert = "upsert",
+    Add = "add",
     Withdraw = "withdraw",
     Restrict = "restrict",
     Consent = "consent",
@@ -54,16 +52,64 @@ string_enum!(Modality {
     ClinicalTabular = "clinical_tabular",
     ClinicalText = "clinical_text",
     Consent = "consent",
+    IntakeForm = "intake_form",
+    GeneticTesting = "genetic_testing",
+    DiagnosisSupport = "diagnosis_support",
     Genomics = "genomics",
     Imaging = "imaging",
     Video = "video",
     Audio = "audio",
-    Wearable = "wearable",
+    Sensor = "sensor",
     Metadata = "metadata",
     Other = "other",
 });
 
-string_enum!(Compression { Gzip = "gzip", Bzip2 = "bzip2", Xz = "xz", Zstd = "zstd" });
+string_enum!(Compression { Gzip = "gzip", Bgzf = "bgzf", Bzip2 = "bzip2", Xz = "xz", Zstd = "zstd" });
+
+string_enum!(
+    /// `measurementTechnique` of a genomics file.
+    GenomicsAssay {
+        Wgs = "wgs",
+        Wes = "wes",
+        TargetedPanel = "targeted_panel",
+        RnaSeq = "rna_seq",
+        MethylationSeq = "methylation_seq",
+        Other = "other",
+    }
+);
+
+string_enum!(
+    /// `measurementTechnique` of an imaging file.
+    ImagingTechnique {
+        Photography = "photography",
+        SurfaceScan3d = "surface_scan_3d",
+        XRay = "x_ray",
+        Ct = "ct",
+        Mri = "mri",
+        Ultrasound = "ultrasound",
+        Pet = "pet",
+        Microscopy = "microscopy",
+        Other = "other",
+    }
+);
+
+string_enum!(SequencingPlatform {
+    Illumina = "illumina",
+    Element = "element",
+    Dnbseq = "dnbseq",
+    IonTorrent = "ion_torrent",
+    Ultima = "ultima",
+    PacbioSmrt = "pacbio_smrt",
+    OxfordNanopore = "oxford_nanopore",
+    Other = "other",
+});
+
+string_enum!(ReferenceGenome { Grch37 = "GRCh37", Grch38 = "GRCh38", T2tChm13 = "T2T-CHM13v2.0" });
+
+string_enum!(
+    /// Whether a variant file holds germline or somatic calls (its class).
+    VariantOrigin { Germline = "germline", Somatic = "somatic" }
+);
 
 string_enum!(BundleType {
     Collection = "collection",
@@ -93,6 +139,8 @@ string_enum!(AgentType {
 
 string_enum!(
     /// The RDDC class of a file (`additionalType` of a `cr:FileObject`).
+    /// Every concrete data file class of the model; the abstract ones
+    /// (`GenomicsFile`, `ImagingFile`, ...) are not valid `additionalType`s.
     FileClass {
         FhirBundleFile = "rddc:FhirBundleFile",
         FhirResourceFile = "rddc:FhirResourceFile",
@@ -100,14 +148,30 @@ string_enum!(
         OmopTableFile = "rddc:OmopTableFile",
         CcdaDocumentFile = "rddc:CcdaDocumentFile",
         TabularFile = "rddc:TabularFile",
+        ConsentFile = "rddc:ConsentFile",
+        IntakeFormFile = "rddc:IntakeFormFile",
+        GeneticTestResultFile = "rddc:GeneticTestResultFile",
+        DifferentialDiagnosisFile = "rddc:DifferentialDiagnosisFile",
         ClinicalDocumentFile = "rddc:ClinicalDocumentFile",
         DocumentationFile = "rddc:DocumentationFile",
-        SequenceReadsFile = "rddc:SequenceReadsFile",
-        AlignmentFile = "rddc:AlignmentFile",
-        VariantFile = "rddc:VariantFile",
+        FastqFile = "rddc:FastqFile",
+        UnalignedBamFile = "rddc:UnalignedBamFile",
+        BamFile = "rddc:BamFile",
+        CramFile = "rddc:CramFile",
+        GermlineVariantFile = "rddc:GermlineVariantFile",
+        SomaticVariantFile = "rddc:SomaticVariantFile",
+        GeneExpressionFile = "rddc:GeneExpressionFile",
         IndexFile = "rddc:IndexFile",
-        ImagingFile = "rddc:ImagingFile",
-        MediaFile = "rddc:MediaFile",
+        DicomImageFile = "rddc:DicomImageFile",
+        ImageFile = "rddc:ImageFile",
+        FacialImagingFile = "rddc:FacialImagingFile",
+        AudioFile = "rddc:AudioFile",
+        VideoFile = "rddc:VideoFile",
+        EdfSignalFile = "rddc:EdfSignalFile",
+        WfdbSignalFile = "rddc:WfdbSignalFile",
+        DicomWaveformFile = "rddc:DicomWaveformFile",
+        VendorSignalFile = "rddc:VendorSignalFile",
+        SensorMeasureFile = "rddc:SensorMeasureFile",
         GenericFile = "rddc:GenericFile",
     }
 );
@@ -117,6 +181,7 @@ string_enum!(
     SetClass {
         FhirBulkExport = "rddc:FhirBulkExport",
         FhirBundleCollection = "rddc:FhirBundleCollection",
+        FhirResourceCollection = "rddc:FhirResourceCollection",
         OmopCdmInstance = "rddc:OmopCdmInstance",
         CcdaDocumentSet = "rddc:CcdaDocumentSet",
         TabularDataset = "rddc:TabularDataset",
@@ -124,6 +189,25 @@ string_enum!(
         FileCollection = "rddc:FileCollection",
     }
 );
+
+/// A sensitivity flag value a class fixes (the `contains*` and `biometric`
+/// annotations in `data.yaml`). A file never sets a flag its class fixes.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Fixed {
+    /// The format cannot carry the content.
+    False,
+    /// Every file of the class carries it.
+    Always,
+    /// The flag does not apply to the format (genomics and index files).
+    NotApplicable,
+}
+
+impl Fixed {
+    /// The effective boolean: `n/a` counts as not containing the content.
+    pub fn as_bool(self) -> bool {
+        self == Fixed::Always
+    }
+}
 
 impl FileClass {
     /// The class name without the `rddc:` prefix, as used in `$defs`.
@@ -133,6 +217,78 @@ impl FileClass {
     /// Classes whose schema requires `subjectIds`.
     pub fn requires_subject_ids(self) -> bool {
         matches!(self, FileClass::FhirBundleFile | FileClass::CcdaDocumentFile | FileClass::ClinicalDocumentFile)
+    }
+    /// The class's `modality` annotation.
+    pub fn modality(self) -> Modality {
+        use FileClass::*;
+        match self {
+            FhirBundleFile | FhirResourceFile | FhirNdjsonFile => Modality::ClinicalFhir,
+            OmopTableFile => Modality::ClinicalOmop,
+            CcdaDocumentFile => Modality::ClinicalCcda,
+            TabularFile => Modality::ClinicalTabular,
+            ConsentFile => Modality::Consent,
+            IntakeFormFile => Modality::IntakeForm,
+            GeneticTestResultFile => Modality::GeneticTesting,
+            DifferentialDiagnosisFile => Modality::DiagnosisSupport,
+            ClinicalDocumentFile => Modality::ClinicalText,
+            DocumentationFile => Modality::Metadata,
+            FastqFile | UnalignedBamFile | BamFile | CramFile | GermlineVariantFile | SomaticVariantFile
+            | GeneExpressionFile | IndexFile => Modality::Genomics,
+            DicomImageFile | ImageFile | FacialImagingFile => Modality::Imaging,
+            AudioFile => Modality::Audio,
+            VideoFile => Modality::Video,
+            EdfSignalFile | WfdbSignalFile | DicomWaveformFile | VendorSignalFile | SensorMeasureFile => {
+                Modality::Sensor
+            }
+            GenericFile => Modality::Other,
+        }
+    }
+    /// The value the class fixes for a sensitivity flag, if any.
+    pub fn fixed(self, f: Flag) -> Option<Fixed> {
+        use FileClass::*;
+        let (dates, geo, text, bio) = match self {
+            FastqFile | UnalignedBamFile | BamFile | CramFile | GermlineVariantFile | SomaticVariantFile
+            | GeneExpressionFile | IndexFile => {
+                let n = Some(Fixed::NotApplicable);
+                (n, n, n, n)
+            }
+            OmopTableFile | IntakeFormFile | DicomWaveformFile => (None, None, None, Some(Fixed::False)),
+            ConsentFile | SensorMeasureFile => (None, Some(Fixed::False), Some(Fixed::False), Some(Fixed::False)),
+            GeneticTestResultFile | DifferentialDiagnosisFile | EdfSignalFile | WfdbSignalFile | VendorSignalFile => {
+                (None, Some(Fixed::False), None, Some(Fixed::False))
+            }
+            ClinicalDocumentFile => (None, None, Some(Fixed::Always), None),
+            DocumentationFile => {
+                let f = Some(Fixed::False);
+                (f, f, f, f)
+            }
+            ImageFile | AudioFile | VideoFile => (None, Some(Fixed::False), None, None),
+            FacialImagingFile => (None, None, None, Some(Fixed::Always)),
+            _ => (None, None, None, None),
+        };
+        match f {
+            Flag::ContainsDates => dates,
+            Flag::ContainsSubStateGeography => geo,
+            Flag::ContainsFreeText => text,
+            Flag::ContainsBiometricIdentifiers => bio,
+        }
+    }
+    /// Classes whose per-file sensitivity holds notes only (`FixedSensitivity`).
+    pub fn sensitivity_notes_only(self) -> bool {
+        Flag::ALL.iter().all(|f| self.fixed(*f) == Some(Fixed::NotApplicable))
+    }
+    /// Sequencing reads, alignments, variants and expression (not index files).
+    pub fn is_genomics(self) -> bool {
+        self.modality() == Modality::Genomics && self != FileClass::IndexFile
+    }
+    /// Genomics classes whose schema requires `referenceGenome`.
+    pub fn requires_reference_genome(self) -> bool {
+        use FileClass::*;
+        matches!(self, BamFile | CramFile | GermlineVariantFile | SomaticVariantFile)
+    }
+    /// Classes whose schema requires an imaging `measurementTechnique`.
+    pub fn is_imaging(self) -> bool {
+        matches!(self, FileClass::DicomImageFile | FileClass::ImageFile | FileClass::FacialImagingFile)
     }
 }
 
@@ -182,23 +338,19 @@ pub struct Sidecar {
     pub url: String,
     pub date_created: String,
     pub was_attributed_to: Agent,
-    pub sidecar_type: SidecarType,
     pub contributor_id: String,
+    pub contributor_contact: String,
     pub source_id: String,
     pub batch_id: String,
-    pub interaction: Interaction,
+    /// Optional in the model for now; absent reads as `add`.
+    #[serde(default, deserialize_with = "nullable", skip_serializing_if = "Option::is_none")]
+    pub interaction: Option<Interaction>,
     #[serde(default, deserialize_with = "nullable", skip_serializing_if = "Option::is_none")]
     pub notice_ref: Option<String>,
     #[serde(default, deserialize_with = "nullable", skip_serializing_if = "Option::is_none")]
     pub register_version: Option<String>,
     #[serde(default, deserialize_with = "nullable", skip_serializing_if = "Option::is_none")]
-    pub supersedes: Option<String>,
-    #[serde(default, deserialize_with = "nullable", skip_serializing_if = "Option::is_none")]
-    pub supersedes_batch: Option<String>,
-    #[serde(default, deserialize_with = "nullable", skip_serializing_if = "Option::is_none")]
-    pub retired_files: Option<Vec<String>>,
-    #[serde(default, deserialize_with = "nullable", skip_serializing_if = "Option::is_none")]
-    pub was_derived_from: Option<Vec<NodeRef>>,
+    pub temporal_coverage: Option<String>,
     pub sensitivity: SensitivityDeclaration,
     pub subjects: Vec<SubjectEntry>,
     pub distribution: Vec<DistributionItem>,
@@ -229,6 +381,10 @@ impl Sidecar {
     pub fn is_synthetic(&self) -> bool {
         self.sensitivity.synthetic == Some(true)
     }
+    /// The requested interaction; an absent value means `add`.
+    pub fn interaction(&self) -> Interaction {
+        self.interaction.unwrap_or(Interaction::Add)
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -245,18 +401,22 @@ pub struct Agent {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum Flag {
     ContainsDates,
-    ContainsZipCodes,
+    ContainsSubStateGeography,
     ContainsFreeText,
     ContainsBiometricIdentifiers,
 }
 
 impl Flag {
-    pub const ALL: [Flag; 4] =
-        [Flag::ContainsDates, Flag::ContainsZipCodes, Flag::ContainsFreeText, Flag::ContainsBiometricIdentifiers];
+    pub const ALL: [Flag; 4] = [
+        Flag::ContainsDates,
+        Flag::ContainsSubStateGeography,
+        Flag::ContainsFreeText,
+        Flag::ContainsBiometricIdentifiers,
+    ];
     pub fn as_str(self) -> &'static str {
         match self {
             Flag::ContainsDates => "containsDates",
-            Flag::ContainsZipCodes => "containsZipCodes",
+            Flag::ContainsSubStateGeography => "containsSubStateGeography",
             Flag::ContainsFreeText => "containsFreeText",
             Flag::ContainsBiometricIdentifiers => "containsBiometricIdentifiers",
         }
@@ -275,7 +435,7 @@ pub struct SensitivityDeclaration {
     #[serde(default, deserialize_with = "nullable", skip_serializing_if = "Option::is_none")]
     pub contains_dates: Option<bool>,
     #[serde(default, deserialize_with = "nullable", skip_serializing_if = "Option::is_none")]
-    pub contains_zip_codes: Option<bool>,
+    pub contains_sub_state_geography: Option<bool>,
     #[serde(default, deserialize_with = "nullable", skip_serializing_if = "Option::is_none")]
     pub contains_free_text: Option<bool>,
     #[serde(default, deserialize_with = "nullable", skip_serializing_if = "Option::is_none")]
@@ -290,7 +450,7 @@ pub struct FileSensitivity {
     #[serde(default, deserialize_with = "nullable", skip_serializing_if = "Option::is_none")]
     pub contains_dates: Option<bool>,
     #[serde(default, deserialize_with = "nullable", skip_serializing_if = "Option::is_none")]
-    pub contains_zip_codes: Option<bool>,
+    pub contains_sub_state_geography: Option<bool>,
     #[serde(default, deserialize_with = "nullable", skip_serializing_if = "Option::is_none")]
     pub contains_free_text: Option<bool>,
     #[serde(default, deserialize_with = "nullable", skip_serializing_if = "Option::is_none")]
@@ -305,7 +465,7 @@ macro_rules! flag_access {
             pub fn flag(&self, f: Flag) -> Option<bool> {
                 match f {
                     Flag::ContainsDates => self.contains_dates,
-                    Flag::ContainsZipCodes => self.contains_zip_codes,
+                    Flag::ContainsSubStateGeography => self.contains_sub_state_geography,
                     Flag::ContainsFreeText => self.contains_free_text,
                     Flag::ContainsBiometricIdentifiers => self.contains_biometric_identifiers,
                 }
@@ -313,7 +473,7 @@ macro_rules! flag_access {
             pub fn set_flag(&mut self, f: Flag, v: Option<bool>) {
                 match f {
                     Flag::ContainsDates => self.contains_dates = v,
-                    Flag::ContainsZipCodes => self.contains_zip_codes = v,
+                    Flag::ContainsSubStateGeography => self.contains_sub_state_geography = v,
                     Flag::ContainsFreeText => self.contains_free_text = v,
                     Flag::ContainsBiometricIdentifiers => self.contains_biometric_identifiers = v,
                 }
@@ -367,22 +527,6 @@ pub struct ValueOrigin {
     pub confidence: Option<f64>,
     #[serde(default, deserialize_with = "nullable", skip_serializing_if = "Option::is_none")]
     pub confirmed: Option<bool>,
-}
-
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields, rename_all = "camelCase")]
-pub struct Activity {
-    #[serde(rename = "@type")]
-    pub type_: String,
-    pub name: String,
-    pub software_version: String,
-    pub run_id: String,
-    #[serde(default, deserialize_with = "nullable", skip_serializing_if = "Option::is_none")]
-    pub started_at_time: Option<String>,
-    #[serde(default, deserialize_with = "nullable", skip_serializing_if = "Option::is_none")]
-    pub ended_at_time: Option<String>,
-    #[serde(default, deserialize_with = "nullable", skip_serializing_if = "Option::is_none")]
-    pub parameters: Option<Vec<PropertyValue>>,
 }
 
 /// A distribution entry, told apart by `@type`.
@@ -443,12 +587,11 @@ pub struct FileObject {
     pub content_url: String,
     pub content_size: String,
     pub encoding_format: String,
-    pub sha256: String,
+    pub md5: String,
     #[serde(default, deserialize_with = "nullable", skip_serializing_if = "Option::is_none")]
-    pub md5: Option<String>,
+    pub sha256: Option<String>,
     #[serde(default, deserialize_with = "nullable", skip_serializing_if = "Option::is_none")]
     pub compression: Option<Compression>,
-    pub modality: Modality,
     // Class-specific facts.
     #[serde(default, deserialize_with = "nullable", skip_serializing_if = "Option::is_none")]
     pub bundle_type: Option<BundleType>,
@@ -457,21 +600,37 @@ pub struct FileObject {
     #[serde(default, deserialize_with = "nullable", skip_serializing_if = "Option::is_none")]
     pub cdm_table: Option<String>,
     #[serde(default, deserialize_with = "nullable", skip_serializing_if = "Option::is_none")]
-    pub template_ids: Option<Vec<String>>,
-    #[serde(default, deserialize_with = "nullable", skip_serializing_if = "Option::is_none")]
-    pub table_name: Option<String>,
+    pub document_type: Option<String>,
     #[serde(default, deserialize_with = "nullable", skip_serializing_if = "Option::is_none")]
     pub about: Option<Vec<NodeRef>>,
+    /// A `GenomicsAssay`, `ImagingTechnique` or sensor assay value, by class.
     #[serde(default, deserialize_with = "nullable", skip_serializing_if = "Option::is_none")]
-    pub assay: Option<String>,
+    pub measurement_technique: Option<String>,
+    #[serde(default, deserialize_with = "nullable", skip_serializing_if = "Option::is_none")]
+    pub sequencing_platform: Option<SequencingPlatform>,
+    /// The instrument model, such as "Illumina NovaSeq X".
     #[serde(default, deserialize_with = "nullable", skip_serializing_if = "Option::is_none")]
     pub platform: Option<String>,
     #[serde(default, deserialize_with = "nullable", skip_serializing_if = "Option::is_none")]
-    pub reference_genome: Option<String>,
+    pub reference_genome: Option<ReferenceGenome>,
     #[serde(default, deserialize_with = "nullable", skip_serializing_if = "Option::is_none")]
     pub paired_with: Option<NodeRef>,
     #[serde(default, deserialize_with = "nullable", skip_serializing_if = "Option::is_none")]
     pub index_of: Option<NodeRef>,
+    #[serde(default, deserialize_with = "nullable", skip_serializing_if = "Option::is_none")]
+    pub sampling_rate: Option<f64>,
+    #[serde(default, deserialize_with = "nullable", skip_serializing_if = "Option::is_none")]
+    pub form_definition: Option<NodeRef>,
+    #[serde(default, deserialize_with = "nullable", skip_serializing_if = "Option::is_none")]
+    pub form_version: Option<String>,
+    #[serde(default, deserialize_with = "nullable", skip_serializing_if = "Option::is_none")]
+    pub report_documents: Option<Vec<NodeRef>>,
+    #[serde(default, deserialize_with = "nullable", skip_serializing_if = "Option::is_none")]
+    pub diagnosis_code_systems: Option<Vec<String>>,
+    #[serde(default, deserialize_with = "nullable", skip_serializing_if = "Option::is_none")]
+    pub software: Option<String>,
+    #[serde(default, deserialize_with = "nullable", skip_serializing_if = "Option::is_none")]
+    pub software_version: Option<String>,
     // DataFile fields.
     #[serde(default, deserialize_with = "nullable", skip_serializing_if = "Option::is_none")]
     pub subject_ids: Option<Vec<String>>,
@@ -480,15 +639,11 @@ pub struct FileObject {
     #[serde(default, deserialize_with = "nullable", skip_serializing_if = "Option::is_none")]
     pub identifier: Option<Vec<PropertyValue>>,
     #[serde(default, deserialize_with = "nullable", skip_serializing_if = "Option::is_none")]
-    pub supersedes: Option<String>,
-    #[serde(default, deserialize_with = "nullable", skip_serializing_if = "Option::is_none")]
     pub sensitivity: Option<FileSensitivity>,
     #[serde(default, deserialize_with = "nullable", skip_serializing_if = "Option::is_none")]
     pub processing_hints: Option<Vec<PropertyValue>>,
     #[serde(default, deserialize_with = "nullable", skip_serializing_if = "Option::is_none")]
     pub was_derived_from: Option<Vec<NodeRef>>,
-    #[serde(default, deserialize_with = "nullable", skip_serializing_if = "Option::is_none")]
-    pub was_generated_by: Option<Activity>,
     #[serde(default, deserialize_with = "nullable", skip_serializing_if = "Option::is_none")]
     pub value_origins: Option<Vec<ValueOrigin>>,
     #[serde(default, deserialize_with = "nullable", skip_serializing_if = "Option::is_none")]
@@ -503,8 +658,8 @@ impl FileObject {
         content_url: String,
         size: u64,
         encoding_format: String,
-        sha256: String,
-        modality: Modality,
+        md5: String,
+        sha256: Option<String>,
     ) -> Self {
         FileObject {
             id,
@@ -515,29 +670,33 @@ impl FileObject {
             content_url,
             content_size: format!("{size} B"),
             encoding_format,
+            md5,
             sha256,
-            md5: None,
             compression: None,
-            modality,
             bundle_type: None,
             resource_type: None,
             cdm_table: None,
-            template_ids: None,
-            table_name: None,
+            document_type: None,
             about: None,
-            assay: None,
+            measurement_technique: None,
+            sequencing_platform: None,
             platform: None,
             reference_genome: None,
             paired_with: None,
             index_of: None,
+            sampling_rate: None,
+            form_definition: None,
+            form_version: None,
+            report_documents: None,
+            diagnosis_code_systems: None,
+            software: None,
+            software_version: None,
             subject_ids: None,
             record_count: None,
             identifier: None,
-            supersedes: None,
             sensitivity: None,
             processing_hints: None,
             was_derived_from: None,
-            was_generated_by: None,
             value_origins: None,
             additional_property: None,
         }
@@ -548,8 +707,17 @@ impl FileObject {
         self.content_size.strip_suffix(" B")?.parse().ok()
     }
 
-    /// The effective value of a sensitivity flag: the file override, else the header.
+    /// The modality, from the class.
+    pub fn modality(&self) -> Modality {
+        self.additional_type.modality()
+    }
+
+    /// The effective value of a sensitivity flag: the value the class fixes,
+    /// else the file override, else the header.
     pub fn effective_flag(&self, header: &SensitivityDeclaration, f: Flag) -> Option<bool> {
+        if let Some(x) = self.additional_type.fixed(f) {
+            return Some(x.as_bool());
+        }
         self.sensitivity.as_ref().and_then(|s| s.flag(f)).or(header.flag(f))
     }
 }
@@ -585,6 +753,8 @@ pub struct FileSet {
     #[serde(default, deserialize_with = "nullable", skip_serializing_if = "Option::is_none")]
     pub subject_count: Option<u64>,
     #[serde(default, deserialize_with = "nullable", skip_serializing_if = "Option::is_none")]
+    pub temporal_coverage: Option<String>,
+    #[serde(default, deserialize_with = "nullable", skip_serializing_if = "Option::is_none")]
     pub was_derived_from: Option<Vec<NodeRef>>,
     #[serde(default, deserialize_with = "nullable", skip_serializing_if = "Option::is_none")]
     pub value_origins: Option<Vec<ValueOrigin>>,
@@ -609,6 +779,7 @@ impl FileSet {
             vocabulary_version: None,
             cdm_source: None,
             subject_count: None,
+            temporal_coverage: None,
             was_derived_from: None,
             value_origins: None,
             additional_property: None,
@@ -630,7 +801,6 @@ pub struct CdmSource {
     pub source_release_date: Option<String>,
     #[serde(default, deserialize_with = "nullable", skip_serializing_if = "Option::is_none")]
     pub cdm_release_date: Option<String>,
-    pub cdm_version: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -692,14 +862,13 @@ pub struct FieldReference {
 pub struct SourceDescriptor {
     pub conforms_to: Vec<String>,
     pub contributor_id: String,
+    pub contributor_contact: String,
     pub source_id: String,
     pub bucket: String,
     pub prefix_pattern: String,
     #[serde(default, deserialize_with = "nullable", skip_serializing_if = "Option::is_none")]
     pub region: Option<String>,
     pub modalities: Vec<Modality>,
-    #[serde(default, deserialize_with = "nullable", skip_serializing_if = "Option::is_none")]
-    pub delivery_role: Option<String>,
     pub register_version: String,
     pub issued_at: String,
     pub issued_by: Agent,

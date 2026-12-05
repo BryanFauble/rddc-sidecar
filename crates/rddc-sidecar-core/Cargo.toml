@@ -30,4 +30,6 @@ zstd = "0.14.3"
 [dev-dependencies]
 flate2 = "1.1.10"
 proptest = "1.8.0"
+# Reads the vendored data.yaml in tests/classes.rs.
+serde_yaml = "0.9.34"
 tempfile = "3.27.0"

@@ -54,13 +54,12 @@
     "source": "cr:source",
     "subField": "cr:subField",
     "transform": "cr:transform",
-    "rddc": "https://w3id.org/rddc/sidecar/",
+    "rddc": "https://w3id.org/rddc/vocab/",
     "prov": "http://www.w3.org/ns/prov#",
     "additionalType": {
       "@id": "sc:additionalType",
       "@type": "@id"
     },
-    "assay": "rddc:assay",
     "batchId": "rddc:batchId",
     "bucket": "rddc:bucket",
     "bundleType": "rddc:bundleType",
@@ -71,7 +70,6 @@
     "cdmSourceAbbreviation": "rddc:cdmSourceAbbreviation",
     "cdmSourceName": "rddc:cdmSourceName",
     "cdmTable": "rddc:cdmTable",
-    "cdmVersion": "rddc:cdmVersion",
     "compression": "rddc:compression",
     "confidence": "rddc:confidence",
     "confirmed": "rddc:confirmed",
@@ -79,14 +77,17 @@
     "containsBiometricIdentifiers": "rddc:containsBiometricIdentifiers",
     "containsDates": "rddc:containsDates",
     "containsFreeText": "rddc:containsFreeText",
-    "containsZipCodes": "rddc:containsZipCodes",
+    "containsSubStateGeography": "rddc:containsSubStateGeography",
+    "contributorContact": "rddc:contributorContact",
     "contributorId": "rddc:contributorId",
-    "deliveryRole": "rddc:deliveryRole",
+    "diagnosisCodeSystems": "rddc:diagnosisCodeSystems",
     "directIdentifiersRemoved": "rddc:directIdentifiersRemoved",
-    "endedAtTime": "prov:endedAtTime",
+    "documentType": "rddc:documentType",
     "excludes": "cr:excludes",
     "exportTime": "rddc:exportTime",
     "fieldPath": "rddc:fieldPath",
+    "formDefinition": "rddc:formDefinition",
+    "formVersion": "rddc:formVersion",
     "idSystem": "rddc:idSystem",
     "identifierSystemUri": "rddc:identifierSystemUri",
     "indexOf": "rddc:indexOf",
@@ -95,12 +96,10 @@
     "issuedBy": "rddc:issuedBy",
     "method": "rddc:method",
     "modalities": "rddc:modalities",
-    "modality": "rddc:modality",
     "notes": "rddc:notes",
     "noticeRef": "rddc:noticeRef",
     "origin": "rddc:origin",
     "pairedWith": "rddc:pairedWith",
-    "parameters": "rddc:parameters",
     "platform": "rddc:platform",
     "prefixPattern": "rddc:prefixPattern",
     "processingHints": "rddc:processingHints",
@@ -108,28 +107,22 @@
     "referenceGenome": "rddc:referenceGenome",
     "region": "rddc:region",
     "registerVersion": "rddc:registerVersion",
+    "reportDocuments": "rddc:reportDocuments",
     "resourceType": "rddc:resourceType",
-    "retiredFiles": "rddc:retiredFiles",
-    "runId": "rddc:runId",
     "sensitivity": "rddc:sensitivity",
-    "sidecarType": "rddc:sidecarType",
+    "sequencingPlatform": "rddc:sequencingPlatform",
+    "software": "rddc:software",
     "sourceId": "rddc:sourceId",
     "sourceReleaseDate": "rddc:sourceReleaseDate",
-    "startedAtTime": "prov:startedAtTime",
     "subjectCount": "rddc:subjectCount",
     "subjectId": "rddc:subjectId",
     "subjectIds": "rddc:subjectIds",
     "subjects": "rddc:subjects",
-    "supersedes": "rddc:supersedes",
-    "supersedesBatch": "rddc:supersedesBatch",
     "synthetic": "rddc:synthetic",
-    "tableName": "rddc:tableName",
-    "templateIds": "rddc:templateIds",
     "valueOrigins": "rddc:valueOrigins",
     "vocabularyVersion": "rddc:vocabularyVersion",
     "wasAttributedTo": "prov:wasAttributedTo",
-    "wasDerivedFrom": "prov:wasDerivedFrom",
-    "wasGeneratedBy": "prov:wasGeneratedBy"
+    "wasDerivedFrom": "prov:wasDerivedFrom"
   },
   "@id": "urn:uuid:00000001-0000-4000-8000-000000000001",
   "@type": "sc:Dataset",
@@ -140,20 +133,21 @@
   "name": "src-ta2-01/2026-10-b01",
   "url": "s3://rddc-deposit-ta2/src-ta2-01/2026-10-b01/",
   "dateCreated": "2026-10-28T12:00:00Z",
+  "temporalCoverage": "2019/2026",
   "wasAttributedTo": {
     "@type": "sc:SoftwareApplication",
     "name": "rddc-sidecar",
     "softwareVersion": "0.1.0"
   },
-  "sidecarType": "deposit",
   "contributorId": "ta2-site-a",
+  "contributorContact": "data-steward@ta2-site-a.example.org",
   "sourceId": "src-ta2-01",
   "batchId": "2026-10-b01",
-  "interaction": "upsert",
+  "interaction": "add",
   "sensitivity": {
     "directIdentifiersRemoved": true,
     "containsDates": true,
-    "containsZipCodes": false,
+    "containsSubStateGeography": false,
     "containsFreeText": false,
     "containsBiometricIdentifiers": false
   },
@@ -173,38 +167,6 @@
     }
   ],
   "distribution": [
-    {
-      "@id": "urn:uuid:0000000a-0000-4000-8000-00000000000a",
-      "@type": "cr:FileObject",
-      "additionalType": "rddc:FhirNdjsonFile",
-      "name": "fhir/Patient.ndjson",
-      "contentUrl": "fhir/Patient.ndjson",
-      "contentSize": "1010 B",
-      "encodingFormat": "application/fhir+ndjson",
-      "sha256": "e90a5d12b9d1e923967675f48ccda22730b9ddf3ea86bcaf97984ca3cbd60912",
-      "md5": "e90a5d12b9d1e923967675f48ccda227",
-      "modality": "clinical_fhir",
-      "resourceType": "Patient",
-      "recordCount": 2
-    },
-    {
-      "@id": "urn:uuid:0000000b-0000-4000-8000-00000000000b",
-      "@type": "cr:FileObject",
-      "additionalType": "rddc:FhirNdjsonFile",
-      "name": "fhir/Observation.ndjson.gz",
-      "contentUrl": "fhir/Observation.ndjson.gz",
-      "contentSize": "1011 B",
-      "encodingFormat": "application/fhir+ndjson",
-      "sha256": "e047db5fa705c1cd516e0939ba1e07221c45573f06accfe3c5f8a5a4bdc112f4",
-      "md5": "e047db5fa705c1cd516e0939ba1e0722",
-      "modality": "clinical_fhir",
-      "resourceType": "Observation",
-      "compression": "gzip",
-      "recordCount": 240,
-      "sensitivity": {
-        "containsFreeText": true
-      }
-    },
     {
       "@id": "fhir_export",
       "@type": "cr:FileSet",
@@ -231,32 +193,6 @@
       "subjectCount": 2
     },
     {
-      "@id": "urn:uuid:00000014-0000-4000-8000-000000000014",
-      "@type": "cr:FileObject",
-      "additionalType": "rddc:OmopTableFile",
-      "name": "omop/person.csv",
-      "contentUrl": "omop/person.csv",
-      "contentSize": "1020 B",
-      "encodingFormat": "text/csv",
-      "sha256": "aae5ddf096a0994ba79a254c8a5abc2e95ec2cbfb4d65642d84065c12c88d752",
-      "md5": "aae5ddf096a0994ba79a254c8a5abc2e",
-      "modality": "clinical_omop",
-      "cdmTable": "person"
-    },
-    {
-      "@id": "urn:uuid:00000015-0000-4000-8000-000000000015",
-      "@type": "cr:FileObject",
-      "additionalType": "rddc:OmopTableFile",
-      "name": "omop/observation_period.csv",
-      "contentUrl": "omop/observation_period.csv",
-      "contentSize": "1021 B",
-      "encodingFormat": "text/csv",
-      "sha256": "b6d65337119f21b5058e2e91f90899342c698b9c15ee6a6192422a87b93ddb0a",
-      "md5": "b6d65337119f21b5058e2e91f9089934",
-      "modality": "clinical_omop",
-      "cdmTable": "observation_period"
-    },
-    {
       "@id": "omop",
       "@type": "cr:FileSet",
       "additionalType": "rddc:OmopCdmInstance",
@@ -279,46 +215,11 @@
       "vocabularyVersion": "v5.0 25-AUG-2026",
       "cdmSource": {
         "cdmSourceName": "Site A EHR",
-        "cdmVersion": "5.4",
         "sourceReleaseDate": "2026-10-01"
       },
       "wasDerivedFrom": [
         {
           "@id": "fhir_export"
-        }
-      ]
-    },
-    {
-      "@id": "urn:uuid:0000001e-0000-4000-8000-00000000001e",
-      "@type": "cr:FileObject",
-      "additionalType": "rddc:TabularFile",
-      "name": "registry/patients.csv",
-      "contentUrl": "registry/patients.csv",
-      "contentSize": "1030 B",
-      "encodingFormat": "text/csv",
-      "sha256": "fe839da367b9e09b32a88842ac70277f03e7e9fd032c288d30fa326d1544f290",
-      "md5": "fe839da367b9e09b32a88842ac70277f",
-      "modality": "clinical_tabular",
-      "tableName": "patients"
-    },
-    {
-      "@id": "urn:uuid:0000001f-0000-4000-8000-00000000001f",
-      "@type": "cr:FileObject",
-      "additionalType": "rddc:TabularFile",
-      "name": "registry/visits.csv",
-      "contentUrl": "registry/visits.csv",
-      "contentSize": "1031 B",
-      "encodingFormat": "text/csv",
-      "sha256": "bad7f4d826a9ad20c880b6d10366caf036f3b6fd52ea4f86e8591737ffa722da",
-      "md5": "bad7f4d826a9ad20c880b6d10366caf0",
-      "modality": "clinical_tabular",
-      "tableName": "visits",
-      "valueOrigins": [
-        {
-          "fieldPath": "/tableName",
-          "origin": "detected",
-          "method": "file_stem",
-          "confidence": 0.9
         }
       ]
     },
@@ -337,6 +238,90 @@
         },
         {
           "@id": "urn:uuid:0000001f-0000-4000-8000-00000000001f"
+        }
+      ]
+    },
+    {
+      "@id": "urn:uuid:0000000b-0000-4000-8000-00000000000b",
+      "@type": "cr:FileObject",
+      "additionalType": "rddc:FhirNdjsonFile",
+      "name": "fhir/Observation.ndjson.gz",
+      "contentUrl": "fhir/Observation.ndjson.gz",
+      "contentSize": "1011 B",
+      "encodingFormat": "application/fhir+ndjson",
+      "sha256": "e047db5fa705c1cd516e0939ba1e07221c45573f06accfe3c5f8a5a4bdc112f4",
+      "md5": "e047db5fa705c1cd516e0939ba1e0722",
+      "resourceType": "Observation",
+      "compression": "gzip",
+      "recordCount": 240,
+      "sensitivity": {
+        "containsFreeText": true
+      }
+    },
+    {
+      "@id": "urn:uuid:0000000a-0000-4000-8000-00000000000a",
+      "@type": "cr:FileObject",
+      "additionalType": "rddc:FhirNdjsonFile",
+      "name": "fhir/Patient.ndjson",
+      "contentUrl": "fhir/Patient.ndjson",
+      "contentSize": "1010 B",
+      "encodingFormat": "application/fhir+ndjson",
+      "sha256": "e90a5d12b9d1e923967675f48ccda22730b9ddf3ea86bcaf97984ca3cbd60912",
+      "md5": "e90a5d12b9d1e923967675f48ccda227",
+      "resourceType": "Patient",
+      "recordCount": 2
+    },
+    {
+      "@id": "urn:uuid:00000015-0000-4000-8000-000000000015",
+      "@type": "cr:FileObject",
+      "additionalType": "rddc:OmopTableFile",
+      "name": "omop/observation_period.csv",
+      "contentUrl": "omop/observation_period.csv",
+      "contentSize": "1021 B",
+      "encodingFormat": "text/csv",
+      "sha256": "b6d65337119f21b5058e2e91f90899342c698b9c15ee6a6192422a87b93ddb0a",
+      "md5": "b6d65337119f21b5058e2e91f9089934",
+      "cdmTable": "observation_period"
+    },
+    {
+      "@id": "urn:uuid:00000014-0000-4000-8000-000000000014",
+      "@type": "cr:FileObject",
+      "additionalType": "rddc:OmopTableFile",
+      "name": "omop/person.csv",
+      "contentUrl": "omop/person.csv",
+      "contentSize": "1020 B",
+      "encodingFormat": "text/csv",
+      "sha256": "aae5ddf096a0994ba79a254c8a5abc2e95ec2cbfb4d65642d84065c12c88d752",
+      "md5": "aae5ddf096a0994ba79a254c8a5abc2e",
+      "cdmTable": "person"
+    },
+    {
+      "@id": "urn:uuid:0000001e-0000-4000-8000-00000000001e",
+      "@type": "cr:FileObject",
+      "additionalType": "rddc:TabularFile",
+      "name": "registry/patients.csv",
+      "contentUrl": "registry/patients.csv",
+      "contentSize": "1030 B",
+      "encodingFormat": "text/csv",
+      "sha256": "fe839da367b9e09b32a88842ac70277f03e7e9fd032c288d30fa326d1544f290",
+      "md5": "fe839da367b9e09b32a88842ac70277f"
+    },
+    {
+      "@id": "urn:uuid:0000001f-0000-4000-8000-00000000001f",
+      "@type": "cr:FileObject",
+      "additionalType": "rddc:TabularFile",
+      "name": "registry/visits.csv",
+      "contentUrl": "registry/visits.csv",
+      "contentSize": "1031 B",
+      "encodingFormat": "text/csv",
+      "sha256": "bad7f4d826a9ad20c880b6d10366caf036f3b6fd52ea4f86e8591737ffa722da",
+      "md5": "bad7f4d826a9ad20c880b6d10366caf0",
+      "recordCount": 30,
+      "valueOrigins": [
+        {
+          "fieldPath": "/recordCount",
+          "origin": "detected",
+          "method": "row_count"
         }
       ]
     }

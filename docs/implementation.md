@@ -20,11 +20,10 @@ The rules of spec 7.2, plus the rules this implementation adds (marked
 | `schema.version_unsupported` | E | RDDC version not readable by this build |
 | `identity.duplicate_id` | E | `@id` reused across sidecar, items, record sets, fields |
 | `identity.duplicate_content_url` | E | `contentUrl` listed twice |
-| `identity.reserved_name` | E | An entry for `_rddc_sidecar.json` |
+| `identity.reserved_name` | E | An entry for `_sidecar.json` |
 | `identity.url_batch_mismatch` | W | `url` does not end with `/<batchId>/` (when the prefix pattern ends with `{batchId}/`) |
 | `reconciliation.missing_object` | E | Entry without a file |
 | `reconciliation.unlisted_object` | E | File without an entry |
-| `reconciliation.carried_over` *added* | I | In a correction validated with `--previous`: unchanged files of the superseded batch present in the directory (not unlisted) |
 | `reconciliation.listing` *added* | E | The batch directory cannot be listed |
 | `integrity.size_mismatch` | E | `contentSize` ≠ stored size |
 | `integrity.checksum_mismatch` | E | `sha256` or `md5` mismatch |
@@ -36,7 +35,6 @@ The rules of spec 7.2, plus the rules this implementation adds (marked
 | `conformance.*` | | As spec 7.2 |
 | `confirmation.unconfirmed_inferred` | E | As spec 7.2 |
 | `register.*` | | As spec 7.2; see "Register checks" |
-| `derived.provenance` | E | As spec 7.2 |
 
 `tests/rules.rs` has one test per rule: the base batch passes it and a
 mutation fails it. `schema.model`, `reconciliation.listing` and
@@ -70,8 +68,8 @@ This keeps the binary small and the build portable to musl.
 
 **Value origins.** A `valueOrigins` entry is written for every value that is
 declared (options, descriptor, manifest), inferred (needs confirmation), or
-detected by a heuristic (for example `tableName` from the file stem, a
-`cdmTable` matched by columns rather than name). Values read by a class's
+detected by a heuristic (for example a `cdmTable` matched by columns rather
+than name, or `sequencingPlatform` from a BAM `@RG PL` tag). Values read by a class's
 deterministic detector (a Bundle's `bundleType`, an NDJSON `resourceType`,
 checksums) carry none. Writing an entry per value per file would roughly
 double a 120,000-file sidecar.
@@ -80,23 +78,57 @@ double a 120,000-file sidecar.
 `TabularDataset`; `about` of data dictionaries; `subjectIds` of clinical
 documents taken from a known subject ID in the file name (Synthea notes);
 `pairedWith` of FASTQ mates; a reference genome inferred from contig lengths;
-`conformsTo` of a C-CDA set whose documents do not all declare R2.1; a
-missing `bundleType`. When a required value cannot be found (VCF/BAM without a
-reference) the generator writes `"unknown"` with an inferred origin of
-confidence 0, so validation stops until someone edits or confirms it.
+`conformsTo` of a C-CDA set whose documents do not all declare R2.1, and of
+an OMOP set whose `cdm_source` and columns do not say CDM 5.4; a missing
+`bundleType`; the class of a VCF (`SomaticVariantFile` when the header names a
+tumor sample or a somatic caller, else `GermlineVariantFile`).
+
+**Values the generator cannot find.** The model requires
+`measurementTechnique` and `sequencingPlatform` on genomics files,
+`referenceGenome` on alignments and variants, and `measurementTechnique` on
+images, each from a closed list. There is no valid placeholder, so the
+generator leaves the field out, writes a note naming the option that fills it
+(`--assay`, `--sequencing-platform`, `--reference-genome`,
+`--imaging-technique`), and validation reports the missing field. A value in
+the file's header wins over the option. A clinical document without a subject
+likewise has no `subjectIds` and a note. An inferred class cannot be rejected
+with `confirm --reject`; regenerate with `--variant-origin` instead.
 
 **Classes beyond the table in spec 5.** A Bulk Data status or `$import`
 Parameters manifest is a `DocumentationFile` whose `about` lists the declared
-outputs present in the batch, with the modality of those outputs (so register
-checks pass). Data dictionaries take the modality of the tables they
-document. FHIR NDJSON mixing resource types is a `GenericFile`
-(`application/fhir+ndjson`) with a note; non-FHIR JSON Lines is a
-`TabularFile`. An index file whose target is absent is a `GenericFile`.
-`FhirResourceFile`s join the `FhirBundleCollection`, which the validator
-accepts as members, so they are not `conformance.unassigned`.
+outputs present in the batch. FHIR NDJSON mixing resource types is a
+`GenericFile` (`application/fhir+ndjson`) with a note; non-FHIR JSON Lines is
+a `TabularFile`. An index file whose target is absent is a `GenericFile`.
+`FhirResourceFile`s join a `FhirResourceCollection`.
 
-**Compression.** BAM and index files are BGZF by format: they carry no
-`compression` and `conformance.compression` does not flag their gzip magic.
+**Modality.** The class sets it (the `modality` annotation in `data.yaml`,
+vendored with the schemas; `tests/classes.rs` checks the tool's table
+against it). `register.modality` skips `DocumentationFile`s: modality
+`metadata` accompanies registered data and is not registered itself.
+
+**Fixed sensitivity flags.** A class can fix a flag (`false`, `always` or
+`n/a` in `data.yaml`). The generator never writes a per-file flag the class
+fixes, and the validator uses the class's value as the file's effective
+flag. `sensitivity.free_text_contradiction` compares the batch's
+`containsFreeText` with `ClinicalDocumentFile`, which fixes it.
+
+**Compression.** BAM, CRAM and index files compress themselves: they carry
+no `compression` and `conformance.compression` does not flag their magic.
+Other BGZF files (`.vcf.gz` from bgzip) are `bgzf`, told from gzip by the
+`BC` extra field.
+
+**Checksums.** `md5` is required and `sha256` optional. The generator writes
+both; `generate --previous` matches content by `sha256` when the earlier
+entry has it, else by `md5`.
+
+**Missing `interaction`.** The model makes `interaction` optional for now;
+the validator reads an absent value as `add`. The generator always writes it.
+
+**OMOP CDM version.** The model pins OMOP CDM 5.4 in the set's `conformsTo`
+and dropped `cdmSource.cdmVersion`. Another version in `cdm_source` gives a
+note and an inferred `conformsTo` with confidence 0. An unknown `cdmTable` is
+a `schema.invalid` finding; the former `conformance.omop_unknown_table`
+warning is gone.
 
 **Identifier scans.** A column is reported by `sensitivity.identifier_column`
 only when it holds a value (all rows at generation; the first 1,000 rows at
@@ -112,26 +144,32 @@ then checked on the head's complete lines; with checksums it is checked on
 every line during the hashing read. `generate` validates its own output
 without re-hashing and without the `integrity.skipped` note.
 
-**Corrections.** The spec says a correction lists only new or changed files
-and that files of the superseded batch missing from the directory are errors
-unless `--retire-missing`. That implies the directory holds the whole
-corrected batch, so its unchanged files would be `unlisted_object` errors.
-With `--previous`, validation reports them once as
-`reconciliation.carried_over` (info) instead. They should not be uploaded to
-the correction prefix. The spec should state the intended upload layout.
+**Corrections.** The model removed `supersedes`, `supersedesBatch` and
+`retiredFiles`, and how corrections and resubmissions work is still open in
+rddc-model. The tool has no correction mode until that is settled.
+`generate --previous` only carries file `@id`s forward (spec 6.3): a file
+whose content changed in place gets a new `@id` (FR-6) and is never matched
+as a move. `validate` takes no `--previous`: every reference resolves within
+the document.
+
+**Empty subject tables.** `subjects.empty_table` allows an empty table only
+in an `add` batch whose files all have modality `metadata`. The generator
+finds no subjects in plain tabular files (it does not guess a subject
+column), so such a batch fails until subjects are supplied, for example via
+the `subject_id` column of a `from-table` manifest.
 
 **Register checks.** `register.mismatch` checks the bucket and batch prefix
-only for `deposit` sidecars; derived sidecars live in platform buckets.
-`register.descriptor_stale` also fires when the sidecar has no
-`registerVersion`.
+of every sidecar. `register.descriptor_stale` also fires when the sidecar has
+no `registerVersion`.
 
 **Supported versions.** "Current and previous major" is read with the minor
 as the major for 0.x versions: this build reads 0.1.x and 0.0.x.
 
-**`generate --interaction`.** Accepts only `upsert`; notices use `notice`. A
-consent batch that carries files is not supported yet.
+**`generate --interaction`.** Accepts only `add`; notices use `notice`. A
+consent batch that carries files is not supported yet. `validate` rejects
+the plan's label `upsert` with a `schema.invalid` finding that names `add`.
 
-**`notice` output.** Defaults to `./_rddc_sidecar.json`.
+**`notice` output.** Defaults to `./_sidecar.json`.
 
 **Thresholds (spec Q1).** `hasPart` up to 10,000 members, per-file
 `subjectIds` up to 1,000 subjects, join overlap 95% of up to 2,000 sampled
@@ -154,5 +192,6 @@ decompressed length.
 | validate, `--no-data` | 1.1 s | 657 MB |
 | validate, checksums | 1.5 s | 687 MB |
 
-The sidecar is 93 MB, not the 54 MB of spec section 9: entries carry `md5`,
-two template IDs and `subjectIds` each.
+The sidecar was 93 MB when entries carried `md5`, two template IDs and
+`subjectIds` each; v0.1.0 dropped `templateIds`, so `make scale` now gives a
+smaller file.

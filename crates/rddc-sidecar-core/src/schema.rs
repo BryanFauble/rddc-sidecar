@@ -59,11 +59,31 @@ fn findings(v: &Validator, instance: &Value, prefix: &str, out: &mut Vec<Finding
     }
 }
 
+/// The `schema.conforms_to` message, shared with the later stage.
+pub(crate) fn conforms_to_message() -> String {
+    format!("conformsTo must contain {} and {}<version>", artifacts::CROISSANT_URI, artifacts::RDDC_SIDECAR_URI_PREFIX)
+}
+
 /// Check a parsed document. Returns the schema findings.
 pub fn check(doc: &Value) -> Vec<Finding> {
     let v = validators();
     let mut out = Vec::new();
     findings(&v.root, doc, "", &mut out);
+    if out.iter().any(|f| f.path == "/conformsTo") {
+        // The schema's error does not say which values are needed.
+        out.retain(|f| f.path != "/conformsTo");
+        out.push(Finding::new(Severity::Error, "schema.conforms_to", "/conformsTo", conforms_to_message()));
+    }
+    if doc.get("interaction").and_then(Value::as_str) == Some("upsert") {
+        // The enum error alone does not say what to write instead.
+        out.retain(|f| f.path != "/interaction");
+        out.push(Finding::new(
+            Severity::Error,
+            "schema.invalid",
+            "/interaction",
+            "`upsert` is the plan's name for `add`; write \"interaction\": \"add\"",
+        ));
+    }
     let Some(items) = doc.get("distribution").and_then(Value::as_array) else {
         return out;
     };

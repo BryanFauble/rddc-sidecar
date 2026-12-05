@@ -54,13 +54,12 @@
     "source": "cr:source",
     "subField": "cr:subField",
     "transform": "cr:transform",
-    "rddc": "https://w3id.org/rddc/sidecar/",
+    "rddc": "https://w3id.org/rddc/vocab/",
     "prov": "http://www.w3.org/ns/prov#",
     "additionalType": {
       "@id": "sc:additionalType",
       "@type": "@id"
     },
-    "assay": "rddc:assay",
     "batchId": "rddc:batchId",
     "bucket": "rddc:bucket",
     "bundleType": "rddc:bundleType",
@@ -71,7 +70,6 @@
     "cdmSourceAbbreviation": "rddc:cdmSourceAbbreviation",
     "cdmSourceName": "rddc:cdmSourceName",
     "cdmTable": "rddc:cdmTable",
-    "cdmVersion": "rddc:cdmVersion",
     "compression": "rddc:compression",
     "confidence": "rddc:confidence",
     "confirmed": "rddc:confirmed",
@@ -79,14 +77,17 @@
     "containsBiometricIdentifiers": "rddc:containsBiometricIdentifiers",
     "containsDates": "rddc:containsDates",
     "containsFreeText": "rddc:containsFreeText",
-    "containsZipCodes": "rddc:containsZipCodes",
+    "containsSubStateGeography": "rddc:containsSubStateGeography",
+    "contributorContact": "rddc:contributorContact",
     "contributorId": "rddc:contributorId",
-    "deliveryRole": "rddc:deliveryRole",
+    "diagnosisCodeSystems": "rddc:diagnosisCodeSystems",
     "directIdentifiersRemoved": "rddc:directIdentifiersRemoved",
-    "endedAtTime": "prov:endedAtTime",
+    "documentType": "rddc:documentType",
     "excludes": "cr:excludes",
     "exportTime": "rddc:exportTime",
     "fieldPath": "rddc:fieldPath",
+    "formDefinition": "rddc:formDefinition",
+    "formVersion": "rddc:formVersion",
     "idSystem": "rddc:idSystem",
     "identifierSystemUri": "rddc:identifierSystemUri",
     "indexOf": "rddc:indexOf",
@@ -95,12 +96,10 @@
     "issuedBy": "rddc:issuedBy",
     "method": "rddc:method",
     "modalities": "rddc:modalities",
-    "modality": "rddc:modality",
     "notes": "rddc:notes",
     "noticeRef": "rddc:noticeRef",
     "origin": "rddc:origin",
     "pairedWith": "rddc:pairedWith",
-    "parameters": "rddc:parameters",
     "platform": "rddc:platform",
     "prefixPattern": "rddc:prefixPattern",
     "processingHints": "rddc:processingHints",
@@ -108,28 +107,22 @@
     "referenceGenome": "rddc:referenceGenome",
     "region": "rddc:region",
     "registerVersion": "rddc:registerVersion",
+    "reportDocuments": "rddc:reportDocuments",
     "resourceType": "rddc:resourceType",
-    "retiredFiles": "rddc:retiredFiles",
-    "runId": "rddc:runId",
     "sensitivity": "rddc:sensitivity",
-    "sidecarType": "rddc:sidecarType",
+    "sequencingPlatform": "rddc:sequencingPlatform",
+    "software": "rddc:software",
     "sourceId": "rddc:sourceId",
     "sourceReleaseDate": "rddc:sourceReleaseDate",
-    "startedAtTime": "prov:startedAtTime",
     "subjectCount": "rddc:subjectCount",
     "subjectId": "rddc:subjectId",
     "subjectIds": "rddc:subjectIds",
     "subjects": "rddc:subjects",
-    "supersedes": "rddc:supersedes",
-    "supersedesBatch": "rddc:supersedesBatch",
     "synthetic": "rddc:synthetic",
-    "tableName": "rddc:tableName",
-    "templateIds": "rddc:templateIds",
     "valueOrigins": "rddc:valueOrigins",
     "vocabularyVersion": "rddc:vocabularyVersion",
     "wasAttributedTo": "prov:wasAttributedTo",
-    "wasDerivedFrom": "prov:wasDerivedFrom",
-    "wasGeneratedBy": "prov:wasGeneratedBy"
+    "wasDerivedFrom": "prov:wasDerivedFrom"
   },
   "@id": "urn:uuid:00000000-0000-4000-8000-000000000001",
   "@type": "sc:Dataset",
@@ -145,11 +138,11 @@
     "name": "rddc-sidecar",
     "softwareVersion": "0.1.0"
   },
-  "sidecarType": "deposit",
   "contributorId": "ta2-site-a",
+  "contributorContact": "data-steward@ta2-site-a.example.org",
   "sourceId": "src-ta2-01",
   "batchId": "tabular-join",
-  "interaction": "upsert",
+  "interaction": "add",
   "registerVersion": "2026-10-20",
   "sensitivity": {
     "directIdentifiersRemoved": true,
@@ -159,6 +152,27 @@
   "subjects": [],
   "distribution": [
     {
+      "@id": "tabular_dataset",
+      "@type": "cr:FileSet",
+      "additionalType": "rddc:TabularDataset",
+      "name": "Tabular dataset (registry/)",
+      "encodingFormat": "text/csv",
+      "includes": [
+        "registry/*.csv"
+      ],
+      "hasPart": [
+        {
+          "@id": "urn:uuid:74fe7341-9075-576a-af32-3c1b604cfc95"
+        },
+        {
+          "@id": "urn:uuid:bb8bb310-8c98-5a51-abf0-dd9872609169"
+        },
+        {
+          "@id": "urn:uuid:8e38fefa-a765-52e5-a201-36b1eae0439d"
+        }
+      ]
+    },
+    {
       "@id": "urn:uuid:74fe7341-9075-576a-af32-3c1b604cfc95",
       "@type": "cr:FileObject",
       "additionalType": "rddc:DocumentationFile",
@@ -166,9 +180,8 @@
       "contentUrl": "registry/data_dictionary.csv",
       "contentSize": "225 B",
       "encodingFormat": "text/csv",
-      "sha256": "1c4508c9f015c6110c69d64dacf91f17c74de16118a732cfd393a9d9ebacfc8b",
       "md5": "11a5de9f92966edac160f6bf74f985d1",
-      "modality": "clinical_tabular",
+      "sha256": "1c4508c9f015c6110c69d64dacf91f17c74de16118a732cfd393a9d9ebacfc8b",
       "about": [
         {
           "@id": "urn:uuid:bb8bb310-8c98-5a51-abf0-dd9872609169"
@@ -196,10 +209,8 @@
       "contentUrl": "registry/patients.csv",
       "contentSize": "66 B",
       "encodingFormat": "text/csv",
-      "sha256": "8e62cd85407eb2dfac47cb2e204a05858c4495cad13e16ea7fdb8120b76646e5",
       "md5": "4d17dcb3142c69e0d350bce99d3da9ae",
-      "modality": "clinical_tabular",
-      "tableName": "patients",
+      "sha256": "8e62cd85407eb2dfac47cb2e204a05858c4495cad13e16ea7fdb8120b76646e5",
       "recordCount": 4,
       "valueOrigins": [
         {
@@ -218,10 +229,8 @@
       "contentUrl": "registry/visits.csv",
       "contentSize": "140 B",
       "encodingFormat": "text/csv",
-      "sha256": "d7fb635d5a7d6312a86cf885f65b29016bf4cc8341d8ee9c77269d616e83a026",
       "md5": "a16ed2bdd9eaf7dbad4ff93b0028a774",
-      "modality": "clinical_tabular",
-      "tableName": "visits",
+      "sha256": "d7fb635d5a7d6312a86cf885f65b29016bf4cc8341d8ee9c77269d616e83a026",
       "recordCount": 5,
       "valueOrigins": [
         {
@@ -229,27 +238,6 @@
           "origin": "detected",
           "method": "file_stem",
           "confidence": 0.9
-        }
-      ]
-    },
-    {
-      "@id": "tabular_dataset",
-      "@type": "cr:FileSet",
-      "additionalType": "rddc:TabularDataset",
-      "name": "Tabular dataset (registry/)",
-      "encodingFormat": "text/csv",
-      "includes": [
-        "registry/*.csv"
-      ],
-      "hasPart": [
-        {
-          "@id": "urn:uuid:74fe7341-9075-576a-af32-3c1b604cfc95"
-        },
-        {
-          "@id": "urn:uuid:bb8bb310-8c98-5a51-abf0-dd9872609169"
-        },
-        {
-          "@id": "urn:uuid:8e38fefa-a765-52e5-a201-36b1eae0439d"
         }
       ]
     }
@@ -316,6 +304,11 @@
   "valueOrigins": [
     {
       "fieldPath": "/contributorId",
+      "origin": "declared",
+      "method": "source_descriptor"
+    },
+    {
+      "fieldPath": "/contributorContact",
       "origin": "declared",
       "method": "source_descriptor"
     },

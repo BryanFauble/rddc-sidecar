@@ -54,13 +54,12 @@
     "source": "cr:source",
     "subField": "cr:subField",
     "transform": "cr:transform",
-    "rddc": "https://w3id.org/rddc/sidecar/",
+    "rddc": "https://w3id.org/rddc/vocab/",
     "prov": "http://www.w3.org/ns/prov#",
     "additionalType": {
       "@id": "sc:additionalType",
       "@type": "@id"
     },
-    "assay": "rddc:assay",
     "batchId": "rddc:batchId",
     "bucket": "rddc:bucket",
     "bundleType": "rddc:bundleType",
@@ -71,7 +70,6 @@
     "cdmSourceAbbreviation": "rddc:cdmSourceAbbreviation",
     "cdmSourceName": "rddc:cdmSourceName",
     "cdmTable": "rddc:cdmTable",
-    "cdmVersion": "rddc:cdmVersion",
     "compression": "rddc:compression",
     "confidence": "rddc:confidence",
     "confirmed": "rddc:confirmed",
@@ -79,14 +77,17 @@
     "containsBiometricIdentifiers": "rddc:containsBiometricIdentifiers",
     "containsDates": "rddc:containsDates",
     "containsFreeText": "rddc:containsFreeText",
-    "containsZipCodes": "rddc:containsZipCodes",
+    "containsSubStateGeography": "rddc:containsSubStateGeography",
+    "contributorContact": "rddc:contributorContact",
     "contributorId": "rddc:contributorId",
-    "deliveryRole": "rddc:deliveryRole",
+    "diagnosisCodeSystems": "rddc:diagnosisCodeSystems",
     "directIdentifiersRemoved": "rddc:directIdentifiersRemoved",
-    "endedAtTime": "prov:endedAtTime",
+    "documentType": "rddc:documentType",
     "excludes": "cr:excludes",
     "exportTime": "rddc:exportTime",
     "fieldPath": "rddc:fieldPath",
+    "formDefinition": "rddc:formDefinition",
+    "formVersion": "rddc:formVersion",
     "idSystem": "rddc:idSystem",
     "identifierSystemUri": "rddc:identifierSystemUri",
     "indexOf": "rddc:indexOf",
@@ -95,12 +96,10 @@
     "issuedBy": "rddc:issuedBy",
     "method": "rddc:method",
     "modalities": "rddc:modalities",
-    "modality": "rddc:modality",
     "notes": "rddc:notes",
     "noticeRef": "rddc:noticeRef",
     "origin": "rddc:origin",
     "pairedWith": "rddc:pairedWith",
-    "parameters": "rddc:parameters",
     "platform": "rddc:platform",
     "prefixPattern": "rddc:prefixPattern",
     "processingHints": "rddc:processingHints",
@@ -108,28 +107,22 @@
     "referenceGenome": "rddc:referenceGenome",
     "region": "rddc:region",
     "registerVersion": "rddc:registerVersion",
+    "reportDocuments": "rddc:reportDocuments",
     "resourceType": "rddc:resourceType",
-    "retiredFiles": "rddc:retiredFiles",
-    "runId": "rddc:runId",
     "sensitivity": "rddc:sensitivity",
-    "sidecarType": "rddc:sidecarType",
+    "sequencingPlatform": "rddc:sequencingPlatform",
+    "software": "rddc:software",
     "sourceId": "rddc:sourceId",
     "sourceReleaseDate": "rddc:sourceReleaseDate",
-    "startedAtTime": "prov:startedAtTime",
     "subjectCount": "rddc:subjectCount",
     "subjectId": "rddc:subjectId",
     "subjectIds": "rddc:subjectIds",
     "subjects": "rddc:subjects",
-    "supersedes": "rddc:supersedes",
-    "supersedesBatch": "rddc:supersedesBatch",
     "synthetic": "rddc:synthetic",
-    "tableName": "rddc:tableName",
-    "templateIds": "rddc:templateIds",
     "valueOrigins": "rddc:valueOrigins",
     "vocabularyVersion": "rddc:vocabularyVersion",
     "wasAttributedTo": "prov:wasAttributedTo",
-    "wasDerivedFrom": "prov:wasDerivedFrom",
-    "wasGeneratedBy": "prov:wasGeneratedBy"
+    "wasDerivedFrom": "prov:wasDerivedFrom"
   },
   "@id": "urn:uuid:00000000-0000-4000-8000-000000000001",
   "@type": "sc:Dataset",
@@ -145,17 +138,17 @@
     "name": "rddc-sidecar",
     "softwareVersion": "0.1.0"
   },
-  "sidecarType": "deposit",
   "contributorId": "ta2-site-a",
+  "contributorContact": "data-steward@ta2-site-a.example.org",
   "sourceId": "src-ta2-01",
   "batchId": "synthea-mixed",
-  "interaction": "upsert",
+  "interaction": "add",
   "registerVersion": "2026-10-20",
   "sensitivity": {
     "directIdentifiersRemoved": false,
     "synthetic": true,
     "containsDates": true,
-    "containsZipCodes": true,
+    "containsSubStateGeography": true,
     "containsFreeText": true
   },
   "subjects": [
@@ -179,129 +172,6 @@
     }
   ],
   "distribution": [
-    {
-      "@id": "urn:uuid:0e5cf431-eb60-5479-ad29-9fb690282c12",
-      "@type": "cr:FileObject",
-      "additionalType": "rddc:CcdaDocumentFile",
-      "name": "ccda/Ezekiel373_Walter473_4f083ce3-f12b-bb4b-7353-e17f0cd55b0a.xml",
-      "contentUrl": "ccda/Ezekiel373_Walter473_4f083ce3-f12b-bb4b-7353-e17f0cd55b0a.xml",
-      "contentSize": "214975 B",
-      "encodingFormat": "application/xml",
-      "sha256": "07d562ee58f974b162a58f9fedade22f5fbd4bd74ccf7a4e4eb4a76792556d18",
-      "md5": "a303ff48a0986bd6fe2a6f7afbffb457",
-      "modality": "clinical_ccda",
-      "templateIds": [
-        "2.16.840.1.113883.10.20.22.1.1:2015-08-01",
-        "2.16.840.1.113883.10.20.22.1.2:2015-08-01"
-      ],
-      "subjectIds": [
-        "4f083ce3-f12b-bb4b-7353-e17f0cd55b0a"
-      ],
-      "recordCount": 1
-    },
-    {
-      "@id": "urn:uuid:120757f5-bffd-5d62-8435-888697a8d657",
-      "@type": "cr:FileObject",
-      "additionalType": "rddc:CcdaDocumentFile",
-      "name": "ccda/Wilfredo622_Fritsch593_aee7bbe1-0c45-c028-1e62-1f4cdb30c273.xml",
-      "contentUrl": "ccda/Wilfredo622_Fritsch593_aee7bbe1-0c45-c028-1e62-1f4cdb30c273.xml",
-      "contentSize": "278084 B",
-      "encodingFormat": "application/xml",
-      "sha256": "f060a04d4ed446a62ab8eef917a4ac6ad94e4c3db0bd62b865ef51ce225e7a22",
-      "md5": "d34e164bedbbbdd4e86ff1ae538f6485",
-      "modality": "clinical_ccda",
-      "templateIds": [
-        "2.16.840.1.113883.10.20.22.1.1:2015-08-01",
-        "2.16.840.1.113883.10.20.22.1.2:2015-08-01"
-      ],
-      "subjectIds": [
-        "aee7bbe1-0c45-c028-1e62-1f4cdb30c273"
-      ],
-      "recordCount": 1
-    },
-    {
-      "@id": "urn:uuid:85067f5c-de3b-5c30-adf3-e98a4c97bac5",
-      "@type": "cr:FileObject",
-      "additionalType": "rddc:FhirBundleFile",
-      "name": "fhir/Ezekiel373_Walter473_4f083ce3-f12b-bb4b-7353-e17f0cd55b0a.json",
-      "contentUrl": "fhir/Ezekiel373_Walter473_4f083ce3-f12b-bb4b-7353-e17f0cd55b0a.json",
-      "contentSize": "1015910 B",
-      "encodingFormat": "application/fhir+json",
-      "sha256": "64453b436c14d485996f81a8a4912ad715bdad3aa9e8f6157dd878da4037173f",
-      "md5": "3dabf4cacb0bee104a69ffbffd0e129b",
-      "modality": "clinical_fhir",
-      "bundleType": "transaction",
-      "subjectIds": [
-        "4f083ce3-f12b-bb4b-7353-e17f0cd55b0a"
-      ],
-      "recordCount": 278
-    },
-    {
-      "@id": "urn:uuid:47ada793-46b5-527b-9b2c-98d2098eb44a",
-      "@type": "cr:FileObject",
-      "additionalType": "rddc:FhirBundleFile",
-      "name": "fhir/Wilfredo622_Fritsch593_aee7bbe1-0c45-c028-1e62-1f4cdb30c273.json.gz",
-      "contentUrl": "fhir/Wilfredo622_Fritsch593_aee7bbe1-0c45-c028-1e62-1f4cdb30c273.json.gz",
-      "contentSize": "100606 B",
-      "encodingFormat": "application/fhir+json",
-      "sha256": "f5a3c79cb151c2975510830e62bfae0e6d88964fe952408434ada3ee17258413",
-      "md5": "c57c5d1e92deda8223e8bd266e4b30bd",
-      "compression": "gzip",
-      "modality": "clinical_fhir",
-      "bundleType": "transaction",
-      "subjectIds": [
-        "aee7bbe1-0c45-c028-1e62-1f4cdb30c273"
-      ],
-      "recordCount": 369
-    },
-    {
-      "@id": "urn:uuid:846bb7e5-38cd-5cb3-8913-b71e49a82606",
-      "@type": "cr:FileObject",
-      "additionalType": "rddc:ClinicalDocumentFile",
-      "name": "notes/Ezekiel373_Walter473_4f083ce3-f12b-bb4b-7353-e17f0cd55b0a.txt",
-      "contentUrl": "notes/Ezekiel373_Walter473_4f083ce3-f12b-bb4b-7353-e17f0cd55b0a.txt",
-      "contentSize": "11134 B",
-      "encodingFormat": "text/plain",
-      "sha256": "7de775eb09aed06f01377adabdd9f2adf73cc79edea13cba19dc9a207bfe1bdf",
-      "md5": "f61f9e1275cc4bea63a66c256bd1df0f",
-      "modality": "clinical_text",
-      "subjectIds": [
-        "4f083ce3-f12b-bb4b-7353-e17f0cd55b0a"
-      ],
-      "valueOrigins": [
-        {
-          "fieldPath": "/subjectIds",
-          "origin": "inferred",
-          "method": "name.subject_id",
-          "confidence": 0.8,
-          "confirmed": false
-        }
-      ]
-    },
-    {
-      "@id": "urn:uuid:05bb692e-89e1-51da-8da1-b548d6ef31b8",
-      "@type": "cr:FileObject",
-      "additionalType": "rddc:ClinicalDocumentFile",
-      "name": "notes/Wilfredo622_Fritsch593_aee7bbe1-0c45-c028-1e62-1f4cdb30c273.txt",
-      "contentUrl": "notes/Wilfredo622_Fritsch593_aee7bbe1-0c45-c028-1e62-1f4cdb30c273.txt",
-      "contentSize": "13758 B",
-      "encodingFormat": "text/plain",
-      "sha256": "580b91cc2b1951cac490d2d1c701c442f8cfcfe9dfa504c144c4f6be8731e58c",
-      "md5": "67c5fe2a191f6387094ddd19b630ee53",
-      "modality": "clinical_text",
-      "subjectIds": [
-        "aee7bbe1-0c45-c028-1e62-1f4cdb30c273"
-      ],
-      "valueOrigins": [
-        {
-          "fieldPath": "/subjectIds",
-          "origin": "inferred",
-          "method": "name.subject_id",
-          "confidence": 0.8,
-          "confirmed": false
-        }
-      ]
-    },
     {
       "@id": "ccda_document_set",
       "@type": "cr:FileSet",
@@ -347,11 +217,125 @@
         "http://hl7.org/fhir/us/core/STU6.1"
       ],
       "subjectCount": 2
+    },
+    {
+      "@id": "urn:uuid:0e5cf431-eb60-5479-ad29-9fb690282c12",
+      "@type": "cr:FileObject",
+      "additionalType": "rddc:CcdaDocumentFile",
+      "name": "ccda/Ezekiel373_Walter473_4f083ce3-f12b-bb4b-7353-e17f0cd55b0a.xml",
+      "contentUrl": "ccda/Ezekiel373_Walter473_4f083ce3-f12b-bb4b-7353-e17f0cd55b0a.xml",
+      "contentSize": "214975 B",
+      "encodingFormat": "application/xml",
+      "md5": "a303ff48a0986bd6fe2a6f7afbffb457",
+      "sha256": "07d562ee58f974b162a58f9fedade22f5fbd4bd74ccf7a4e4eb4a76792556d18",
+      "subjectIds": [
+        "4f083ce3-f12b-bb4b-7353-e17f0cd55b0a"
+      ],
+      "recordCount": 1
+    },
+    {
+      "@id": "urn:uuid:120757f5-bffd-5d62-8435-888697a8d657",
+      "@type": "cr:FileObject",
+      "additionalType": "rddc:CcdaDocumentFile",
+      "name": "ccda/Wilfredo622_Fritsch593_aee7bbe1-0c45-c028-1e62-1f4cdb30c273.xml",
+      "contentUrl": "ccda/Wilfredo622_Fritsch593_aee7bbe1-0c45-c028-1e62-1f4cdb30c273.xml",
+      "contentSize": "278084 B",
+      "encodingFormat": "application/xml",
+      "md5": "d34e164bedbbbdd4e86ff1ae538f6485",
+      "sha256": "f060a04d4ed446a62ab8eef917a4ac6ad94e4c3db0bd62b865ef51ce225e7a22",
+      "subjectIds": [
+        "aee7bbe1-0c45-c028-1e62-1f4cdb30c273"
+      ],
+      "recordCount": 1
+    },
+    {
+      "@id": "urn:uuid:85067f5c-de3b-5c30-adf3-e98a4c97bac5",
+      "@type": "cr:FileObject",
+      "additionalType": "rddc:FhirBundleFile",
+      "name": "fhir/Ezekiel373_Walter473_4f083ce3-f12b-bb4b-7353-e17f0cd55b0a.json",
+      "contentUrl": "fhir/Ezekiel373_Walter473_4f083ce3-f12b-bb4b-7353-e17f0cd55b0a.json",
+      "contentSize": "1015910 B",
+      "encodingFormat": "application/fhir+json",
+      "md5": "3dabf4cacb0bee104a69ffbffd0e129b",
+      "sha256": "64453b436c14d485996f81a8a4912ad715bdad3aa9e8f6157dd878da4037173f",
+      "bundleType": "transaction",
+      "subjectIds": [
+        "4f083ce3-f12b-bb4b-7353-e17f0cd55b0a"
+      ],
+      "recordCount": 278
+    },
+    {
+      "@id": "urn:uuid:47ada793-46b5-527b-9b2c-98d2098eb44a",
+      "@type": "cr:FileObject",
+      "additionalType": "rddc:FhirBundleFile",
+      "name": "fhir/Wilfredo622_Fritsch593_aee7bbe1-0c45-c028-1e62-1f4cdb30c273.json.gz",
+      "contentUrl": "fhir/Wilfredo622_Fritsch593_aee7bbe1-0c45-c028-1e62-1f4cdb30c273.json.gz",
+      "contentSize": "100606 B",
+      "encodingFormat": "application/fhir+json",
+      "md5": "c57c5d1e92deda8223e8bd266e4b30bd",
+      "sha256": "f5a3c79cb151c2975510830e62bfae0e6d88964fe952408434ada3ee17258413",
+      "compression": "gzip",
+      "bundleType": "transaction",
+      "subjectIds": [
+        "aee7bbe1-0c45-c028-1e62-1f4cdb30c273"
+      ],
+      "recordCount": 369
+    },
+    {
+      "@id": "urn:uuid:846bb7e5-38cd-5cb3-8913-b71e49a82606",
+      "@type": "cr:FileObject",
+      "additionalType": "rddc:ClinicalDocumentFile",
+      "name": "notes/Ezekiel373_Walter473_4f083ce3-f12b-bb4b-7353-e17f0cd55b0a.txt",
+      "contentUrl": "notes/Ezekiel373_Walter473_4f083ce3-f12b-bb4b-7353-e17f0cd55b0a.txt",
+      "contentSize": "11134 B",
+      "encodingFormat": "text/plain",
+      "md5": "f61f9e1275cc4bea63a66c256bd1df0f",
+      "sha256": "7de775eb09aed06f01377adabdd9f2adf73cc79edea13cba19dc9a207bfe1bdf",
+      "subjectIds": [
+        "4f083ce3-f12b-bb4b-7353-e17f0cd55b0a"
+      ],
+      "valueOrigins": [
+        {
+          "fieldPath": "/subjectIds",
+          "origin": "inferred",
+          "method": "name.subject_id",
+          "confidence": 0.8,
+          "confirmed": false
+        }
+      ]
+    },
+    {
+      "@id": "urn:uuid:05bb692e-89e1-51da-8da1-b548d6ef31b8",
+      "@type": "cr:FileObject",
+      "additionalType": "rddc:ClinicalDocumentFile",
+      "name": "notes/Wilfredo622_Fritsch593_aee7bbe1-0c45-c028-1e62-1f4cdb30c273.txt",
+      "contentUrl": "notes/Wilfredo622_Fritsch593_aee7bbe1-0c45-c028-1e62-1f4cdb30c273.txt",
+      "contentSize": "13758 B",
+      "encodingFormat": "text/plain",
+      "md5": "67c5fe2a191f6387094ddd19b630ee53",
+      "sha256": "580b91cc2b1951cac490d2d1c701c442f8cfcfe9dfa504c144c4f6be8731e58c",
+      "subjectIds": [
+        "aee7bbe1-0c45-c028-1e62-1f4cdb30c273"
+      ],
+      "valueOrigins": [
+        {
+          "fieldPath": "/subjectIds",
+          "origin": "inferred",
+          "method": "name.subject_id",
+          "confidence": 0.8,
+          "confirmed": false
+        }
+      ]
     }
   ],
   "valueOrigins": [
     {
       "fieldPath": "/contributorId",
+      "origin": "declared",
+      "method": "source_descriptor"
+    },
+    {
+      "fieldPath": "/contributorContact",
       "origin": "declared",
       "method": "source_descriptor"
     },
@@ -376,7 +360,7 @@
       "method": "content"
     },
     {
-      "fieldPath": "/sensitivity/containsZipCodes",
+      "fieldPath": "/sensitivity/containsSubStateGeography",
       "origin": "detected",
       "method": "content"
     },

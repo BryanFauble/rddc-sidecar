@@ -23,7 +23,7 @@ fn sidecar_examples() -> Vec<PathBuf> {
         .filter(|p| !p.file_name().unwrap().to_str().unwrap().starts_with("source_descriptor"))
         .collect();
     v.sort();
-    assert!(v.len() >= 5, "examples are vendored");
+    assert!(v.len() >= 3, "examples are vendored");
     v
 }
 
@@ -75,28 +75,94 @@ fn mutations() -> Vec<(&'static str, Mutation, &'static str)> {
     }
     let uuid = json!("urn:uuid:00000001-0000-4000-8000-000000000001");
     vec![
-        ("file @type is the subclass", put("/distribution/0/@type", json!("rddc:FhirNdjsonFile")), "schema.invalid"),
-        ("additionalType missing", drop("/distribution/0", "additionalType"), "schema.unknown_class"),
+        (
+            "file @type is the subclass, not cr:FileObject",
+            put("/distribution/4/@type", json!("rddc:FhirNdjsonFile")),
+            "schema.invalid",
+        ),
+        ("additionalType missing", drop("/distribution/4", "additionalType"), "schema.unknown_class"),
         (
             "unknown additionalType",
-            put("/distribution/0/additionalType", json!("rddc:NdjsonFile")),
+            put("/distribution/4/additionalType", json!("rddc:NdjsonFile")),
             "schema.unknown_class",
         ),
-        ("FHIR NDJSON without resourceType", drop("/distribution/0", "resourceType"), "schema.invalid"),
-        ("FHIR NDJSON with an OMOP field", set("/distribution/0", "cdmTable", json!("person")), "schema.invalid"),
-        ("FHIR NDJSON with text/csv", put("/distribution/0/encodingFormat", json!("text/csv")), "schema.invalid"),
-        ("contentSize without unit", put("/distribution/0/contentSize", json!("1010")), "schema.invalid"),
-        ("sha256 too short", put("/distribution/0/sha256", json!("abc")), "schema.invalid"),
-        ("unknown compression", set("/distribution/0", "compression", json!("rar")), "schema.invalid"),
-        ("file @id not a UUID URN", put("/distribution/0/@id", json!("patient-file")), "schema.invalid"),
-        ("synthetic set per file", set("/distribution/0", "sensitivity", json!({"synthetic": true})), "schema.invalid"),
+        ("FHIR NDJSON without resourceType", drop("/distribution/4", "resourceType"), "schema.invalid"),
+        ("FHIR NDJSON with an OMOP field", set("/distribution/4", "cdmTable", json!("person")), "schema.invalid"),
+        ("FHIR NDJSON with text/csv", put("/distribution/4/encodingFormat", json!("text/csv")), "schema.invalid"),
+        ("FHIR version on a FHIR file", set("/distribution/4", "fhirVersion", json!("4.0.1")), "schema.invalid"),
+        (
+            "resourceType not in FHIR R4",
+            put("/distribution/4/resourceType", json!("ActorDefinition")),
+            "schema.invalid",
+        ),
+        (
+            "implementation guides on a FHIR file",
+            set("/distribution/4", "implementationGuides", json!(["hl7.fhir.us.core#6.1.0"])),
+            "schema.invalid",
+        ),
+        ("contentSize without unit", put("/distribution/4/contentSize", json!("1010")), "schema.invalid"),
+        ("sha256 too short", put("/distribution/4/sha256", json!("abc")), "schema.invalid"),
+        ("md5 missing", drop("/distribution/4", "md5"), "schema.invalid"),
+        ("md5 in uppercase", put("/distribution/4/md5", json!("E047DB5FA705C1CD516E0939BA1E0722")), "schema.invalid"),
+        ("unknown compression", set("/distribution/4", "compression", json!("rar")), "schema.invalid"),
+        ("file @id not a UUID URN", put("/distribution/4/@id", json!("patient-file")), "schema.invalid"),
+        ("synthetic set per file", set("/distribution/4", "sensitivity", json!({"synthetic": true})), "schema.invalid"),
         ("header without directIdentifiersRemoved", drop("/sensitivity", "directIdentifiersRemoved"), "schema.invalid"),
-        ("no sidecarType", drop("", "sidecarType"), "schema.invalid"),
+        ("contributorContact missing", drop("", "contributorContact"), "schema.invalid"),
+        ("contributorContact not an email", put("/contributorContact", json!("data steward")), "schema.invalid"),
+        ("removed sidecarType", set("", "sidecarType", json!("deposit")), "schema.invalid"),
+        (
+            "removed wasGeneratedBy",
+            set("/distribution/4", "wasGeneratedBy", json!({"@type": "prov:Activity", "name": "x"})),
+            "schema.invalid",
+        ),
         ("no conformsTo", drop("", "conformsTo"), "schema.invalid"),
+        (
+            "conformsTo without the RDDC sidecar version",
+            put("/conformsTo", json!(["http://mlcommons.org/croissant/1.1"])),
+            "schema.conforms_to",
+        ),
+        (
+            "RDDC sidecar version not major.minor.patch",
+            put("/conformsTo/1", json!("https://w3id.org/rddc/sidecar/0.1")),
+            "schema.conforms_to",
+        ),
+        (
+            "temporalCoverage not an ISO 8601 interval",
+            set("", "temporalCoverage", json!("2019-2026")),
+            "schema.invalid",
+        ),
+        (
+            "temporalCoverage with a time of day",
+            set("", "temporalCoverage", json!("2024-03-01T10:00/2024-03-02")),
+            "schema.invalid",
+        ),
+        (
+            "temporalCoverage on a file set with two open ends",
+            set("/distribution/1", "temporalCoverage", json!("../..")),
+            "schema.invalid",
+        ),
         ("url not an s3 prefix", put("/url", json!("https://example.org/batch")), "schema.invalid"),
         ("withdraw without noticeRef", put("/interaction", json!("withdraw")), "schema.invalid"),
-        ("supersedes without supersedesBatch", set("", "supersedes", uuid.clone()), "schema.invalid"),
-        ("retiredFiles without supersedes", set("", "retiredFiles", json!([uuid])), "schema.invalid"),
+        ("plan label upsert", put("/interaction", json!("upsert")), "schema.invalid"),
+        ("removed sidecar supersedes", set("", "supersedes", uuid.clone()), "schema.invalid"),
+        ("removed supersedesBatch", set("", "supersedesBatch", json!("2026-10-b00")), "schema.invalid"),
+        ("removed retiredFiles", set("", "retiredFiles", json!([uuid])), "schema.invalid"),
+        (
+            "removed correction header",
+            Box::new(|d: &mut Value| {
+                let o = d.as_object_mut().unwrap();
+                o.insert("supersedes".into(), json!("urn:uuid:00000001-0000-4000-8000-000000000001"));
+                o.insert("supersedesBatch".into(), json!("2026-10-b00"));
+                o.insert("retiredFiles".into(), json!(["urn:uuid:0000000a-0000-4000-8000-00000000000a"]));
+            }),
+            "schema.invalid",
+        ),
+        (
+            "removed file supersedes",
+            set("/distribution/4", "supersedes", json!("urn:uuid:0000000a-0000-4000-8000-00000000000a")),
+            "schema.invalid",
+        ),
         ("no subject table", drop("", "subjects"), "schema.invalid"),
         (
             "subject table in a companion file",
@@ -113,18 +179,25 @@ fn mutations() -> Vec<(&'static str, Mutation, &'static str)> {
             put("/subjects/0/idSystem", json!("fhir_patient_identifier")),
             "schema.invalid",
         ),
-        ("OMOP set without cdmSource", drop("/distribution/5", "cdmSource"), "schema.invalid"),
-        ("OMOP set without conformsTo", drop("/distribution/5", "conformsTo"), "schema.invalid"),
+        ("OMOP table not in CDM 5.4", put("/distribution/6/cdmTable", json!("patient")), "schema.invalid"),
+        ("OMOP CDM version on a table file", set("/distribution/6", "omopCdmVersion", json!("5.4")), "schema.invalid"),
+        (
+            "OMOP CDM version in cdmSource",
+            set("/distribution/1/cdmSource", "cdmVersion", json!("5.4")),
+            "schema.invalid",
+        ),
+        ("OMOP set without cdmSource", drop("/distribution/1", "cdmSource"), "schema.invalid"),
+        ("OMOP set without conformsTo", drop("/distribution/1", "conformsTo"), "schema.invalid"),
         (
             "file set with neither hasPart nor includes",
             Box::new(|d: &mut Value| {
-                let o = d.pointer_mut("/distribution/5").unwrap().as_object_mut().unwrap();
+                let o = d.pointer_mut("/distribution/1").unwrap().as_object_mut().unwrap();
                 o.shift_remove("hasPart");
                 o.shift_remove("includes");
             }),
             "schema.invalid",
         ),
-        ("file set @type cr:FileObject", put("/distribution/5/@type", json!("cr:FileObject")), "schema.invalid"),
+        ("file set @type cr:FileObject", put("/distribution/1/@type", json!("cr:FileObject")), "schema.invalid"),
         ("field source with no file", drop("/recordSet/0/field/0/source", "fileObject"), "schema.invalid"),
         (
             "extension key not namespaced",
@@ -138,7 +211,7 @@ fn mutations() -> Vec<(&'static str, Mutation, &'static str)> {
 #[test]
 fn mutations_fail_with_the_expected_rule() {
     let muts = mutations();
-    assert_eq!(muts.len(), 29, "every mutation of check_examples.py is ported");
+    assert_eq!(muts.len(), 49, "every mutation of check_examples.py is ported");
     for (name, m, rule) in muts {
         let mut doc = base();
         m(&mut doc);
@@ -148,6 +221,47 @@ fn mutations_fail_with_the_expected_rule() {
         // The schema stage agrees with the full validator.
         assert!(!schema::check(&doc).is_empty(), "{name}");
     }
+}
+
+/// Mutations for this tool's v0.1.0 migration, beyond check_examples.py.
+#[test]
+fn removed_and_abstract_fields_are_rejected() {
+    let cases: Vec<(&str, Mutation, &str)> = vec![
+        (
+            "modality per file",
+            Box::new(|d: &mut Value| {
+                d["distribution"][4]["modality"] = json!("clinical_fhir");
+            }),
+            "schema.invalid",
+        ),
+        (
+            "abstract class",
+            Box::new(|d: &mut Value| d["distribution"][4]["additionalType"] = json!("rddc:FhirFile")),
+            "schema.unknown_class",
+        ),
+        (
+            "removed containsZipCodes",
+            Box::new(|d: &mut Value| d["distribution"][4]["sensitivity"] = json!({"containsZipCodes": true})),
+            "schema.invalid",
+        ),
+    ];
+    for (name, m, rule) in cases {
+        let mut doc = base();
+        m(&mut doc);
+        let r = validate_document(&serde_json::to_vec(&doc).unwrap(), "x", &ValidateOptions::default());
+        assert!(r.has_rule(rule), "{name}: expected {rule}, got {:#?}", r.findings);
+    }
+}
+
+#[test]
+fn upsert_is_rejected_naming_add() {
+    let mut doc = base();
+    *doc.pointer_mut("/interaction").unwrap() = json!("upsert");
+    let r = validate_document(&serde_json::to_vec(&doc).unwrap(), "x", &ValidateOptions::default());
+    let f: Vec<_> = r.findings.iter().filter(|f| f.path == "/interaction").collect();
+    assert_eq!(f.len(), 1, "{:#?}", r.findings);
+    assert_eq!(f[0].rule, "schema.invalid");
+    assert!(f[0].message.contains("`upsert` is the plan's name for `add`"), "{}", f[0].message);
 }
 
 #[test]

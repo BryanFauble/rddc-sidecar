@@ -30,6 +30,7 @@ pub const JOIN_OVERLAP: f64 = 0.95;
 pub struct IdentityOptions {
     pub descriptor: Option<SourceDescriptor>,
     pub contributor_id: Option<String>,
+    pub contributor_contact: Option<String>,
     pub source_id: Option<String>,
     pub bucket: Option<String>,
     /// Batch prefix within the bucket; `{sourceId}` and `{batchId}` are substituted.
@@ -39,6 +40,7 @@ pub struct IdentityOptions {
 #[derive(Debug, Clone)]
 pub struct Identity {
     pub contributor_id: String,
+    pub contributor_contact: String,
     pub source_id: String,
     pub url: String,
     pub register_version: Option<String>,
@@ -56,6 +58,7 @@ pub fn resolve_identity(o: &IdentityOptions, batch_id: &str) -> Result<Identity>
             }
         };
         conflict(&o.contributor_id, &d.contributor_id, "contributor-id")?;
+        conflict(&o.contributor_contact, &d.contributor_contact, "contributor-contact")?;
         conflict(&o.source_id, &d.source_id, "source-id")?;
         conflict(&o.bucket, &d.bucket, "bucket")?;
         if let Some(p) = &o.prefix {
@@ -63,6 +66,7 @@ pub fn resolve_identity(o: &IdentityOptions, batch_id: &str) -> Result<Identity>
         }
         return Ok(Identity {
             contributor_id: d.contributor_id.clone(),
+            contributor_contact: d.contributor_contact.clone(),
             source_id: d.source_id.clone(),
             url: d.url_for(batch_id),
             register_version: Some(d.register_version.clone()),
@@ -71,6 +75,7 @@ pub fn resolve_identity(o: &IdentityOptions, batch_id: &str) -> Result<Identity>
     }
     let missing: Vec<&str> = [
         ("--contributor-id", &o.contributor_id),
+        ("--contributor-contact", &o.contributor_contact),
         ("--source-id", &o.source_id),
         ("--bucket", &o.bucket),
         ("--prefix", &o.prefix),
@@ -80,12 +85,14 @@ pub fn resolve_identity(o: &IdentityOptions, batch_id: &str) -> Result<Identity>
     .map(|(n, _)| *n)
     .collect();
     if !missing.is_empty() {
-        return Err(Error::Usage(format!("without --source, {} required", missing.join(", ") + " are")));
+        let verb = if missing.len() == 1 { "is" } else { "are" };
+        return Err(Error::Usage(format!("without --source, {} {verb} required", missing.join(", "))));
     }
     let source_id = o.source_id.clone().unwrap();
     let prefix = with_slash(&substitute(o.prefix.as_deref().unwrap(), &source_id, batch_id));
     Ok(Identity {
         contributor_id: o.contributor_id.clone().unwrap(),
+        contributor_contact: o.contributor_contact.clone().unwrap(),
         url: format!("s3://{}/{}", o.bucket.as_deref().unwrap(), prefix.trim_start_matches('/')),
         source_id,
         register_version: None,
@@ -111,8 +118,6 @@ pub struct GenerateOptions {
     pub identity: IdentityOptions,
     pub batch_id: String,
     pub previous: Option<Sidecar>,
-    pub correction: bool,
-    pub retire_missing: bool,
     pub attest_direct_identifiers_removed: bool,
     pub synthetic: bool,
     pub declare: Vec<(Flag, bool)>,
@@ -125,7 +130,14 @@ pub struct GenerateOptions {
     pub export_time: Option<String>,
     pub vocabulary_version: Option<String>,
     pub cdm_source_name: Option<String>,
-    pub cdm_version: Option<String>,
+    /// Batch-wide values for genomics and imaging files whose headers do not
+    /// state them.
+    pub assay: Option<GenomicsAssay>,
+    pub sequencing_platform: Option<SequencingPlatform>,
+    pub reference_genome: Option<ReferenceGenome>,
+    pub imaging_technique: Option<ImagingTechnique>,
+    /// Declares every VCF germline or somatic instead of inferring it.
+    pub variant_origin: Option<VariantOrigin>,
     /// US Core version for FHIR sets, or `none`.
     pub us_core: Option<String>,
     pub follow_symlinks: bool,
@@ -155,8 +167,6 @@ struct Item {
     meta: ObjectMeta,
     det: Detection,
     id: String,
-    /// `@id` of the earlier file this one replaces, in a correction.
-    supersedes: Option<String>,
     /// Origins added after detection, relative to the file node.
     extra_origins: Vec<detect::OriginNote>,
     about: Option<Vec<String>>,
@@ -174,9 +184,6 @@ pub(crate) fn generate_from(
 ) -> Result<Generated> {
     if opts.batch_id.is_empty() {
         return Err(Error::Usage("--batch-id is required".into()));
-    }
-    if opts.correction && opts.previous.is_none() {
-        return Err(Error::Usage("--correction needs --previous".into()));
     }
     let identity = resolve_identity(&opts.identity, &opts.batch_id)?;
     let mut notes = Vec::new();
@@ -231,7 +238,6 @@ pub(crate) fn generate_from(
             meta,
             det,
             id: String::new(),
-            supersedes: None,
             extra_origins: Vec::new(),
             about: None,
             index_of: None,
@@ -240,41 +246,25 @@ pub(crate) fn generate_from(
             declared_subjects: Vec::new(),
         })
         .collect();
-    for it in &items {
-        for n in &it.det.notes {
-            notes.push(format!("{}: {n}", it.key));
-        }
-    }
 
     if let Some(m) = &opts.manifest {
         apply_manifest(&mut items, m)?;
     }
+    apply_declarations(&mut items, opts);
 
-    // Identity of every file (spec 6.3), and the correction subset (6.5).
-    let carried = assign_ids(&mut items, opts.previous.as_ref(), &identity.source_id, &opts.batch_id);
-    let mut retired = Vec::new();
-    if opts.correction {
-        let prev = opts.previous.as_ref().unwrap();
-        let unchanged: BTreeSet<String> = carried.unchanged.iter().cloned().collect();
-        items.retain(|it| !unchanged.contains(&it.key));
-        let missing: Vec<&FileObject> =
-            prev.files().map(|(_, f)| f).filter(|f| !carried.matched_prev.contains(&f.id)).collect();
-        if !missing.is_empty() {
-            if opts.retire_missing {
-                retired = missing.iter().map(|f| f.id.clone()).collect();
-                retired.sort();
-            } else {
-                let keys: Vec<&str> = missing.iter().map(|f| f.content_url.as_str()).collect();
-                return Err(Error::Usage(format!(
-                    "files of the superseded batch are missing from the directory: {}. A correction cannot tell \
-                     deleted from not re-uploaded; pass --retire-missing to retire them",
-                    keys.join(", ")
-                )));
-            }
-        }
-    }
+    // Identity of every file (spec 6.3).
+    assign_ids(&mut items, opts.previous.as_ref(), &identity.source_id, &opts.batch_id);
 
     resolve_cross_file(&mut items);
+    // Notes from detection and from the steps above.
+    for it in &items {
+        for n in &it.det.notes {
+            notes.push(format!("{}: {n}", it.key));
+        }
+        if it.det.class.requires_subject_ids() && it.det.subjects.is_empty() && it.subject_ids_override.is_none() {
+            notes.push(format!("{}: no subject found; set subjectIds", it.key));
+        }
+    }
 
     // Subject table.
     let mut subjects: BTreeSet<SubjectKey> = BTreeSet::new();
@@ -322,16 +312,18 @@ pub(crate) fn generate_from(
 
     // File sets and joins.
     let all_keys: Vec<&str> = items.iter().map(|it| it.key.as_str()).collect();
-    let sets = propose_sets(&items, &all_keys, opts)?;
+    let sets = propose_sets(&items, &all_keys, opts, &mut notes)?;
     let (record_sets, join_origins) = propose_joins(&items, &sets);
 
-    let mut distribution: Vec<DistributionItem> = files.into_iter().map(DistributionItem::File).collect();
+    // File sets sorted by @id, then files sorted by contentUrl (spec 6.5).
     let mut sets: Vec<FileSet> = sets.into_iter().map(|(s, _)| s).collect();
     sets.sort_by(|a, b| a.id.cmp(&b.id));
-    distribution.extend(sets.into_iter().map(DistributionItem::Set));
+    let mut distribution: Vec<DistributionItem> = sets.into_iter().map(DistributionItem::Set).collect();
+    distribution.extend(files.into_iter().map(DistributionItem::File));
 
     let identity_origins = [
         ("/contributorId", true),
+        ("/contributorContact", true),
         ("/sourceId", true),
         ("/url", true),
         ("/registerVersion", identity.register_version.is_some()),
@@ -344,7 +336,6 @@ pub(crate) fn generate_from(
     value_origins.extend(header_origins);
     value_origins.extend(join_origins);
 
-    let prev = opts.previous.as_ref().filter(|_| opts.correction);
     let sidecar = Sidecar {
         context: artifacts::context().clone(),
         id: opts.sidecar_id.clone().unwrap_or_else(ids::random_urn),
@@ -355,17 +346,14 @@ pub(crate) fn generate_from(
         url: identity.url.clone(),
         date_created: opts.created_at.clone().unwrap_or_else(now_utc),
         was_attributed_to: tool_agent(),
-        sidecar_type: SidecarType::Deposit,
         contributor_id: identity.contributor_id.clone(),
+        contributor_contact: identity.contributor_contact.clone(),
         source_id: identity.source_id.clone(),
         batch_id: opts.batch_id.clone(),
-        interaction: Interaction::Upsert,
+        interaction: Some(Interaction::Add),
         notice_ref: None,
         register_version: identity.register_version.clone(),
-        supersedes: prev.map(|p| p.id.clone()),
-        supersedes_batch: prev.map(|p| p.batch_id.clone()),
-        retired_files: (!retired.is_empty()).then_some(retired),
-        was_derived_from: None,
+        temporal_coverage: None,
         sensitivity,
         subjects: subject_table(subjects),
         distribution,
@@ -431,9 +419,10 @@ fn apply_manifest(items: &mut [Item], m: &Manifest) -> Result<()> {
         {
             mismatched.push(it.key.clone());
         }
-        if let Some(modality) = row.modality {
-            it.det.modality = modality;
-            it.extra_origins.push(note("/modality", Origin::Declared, "manifest", None));
+        if let Some(class) = row.class {
+            it.det.class = class;
+            it.det.origins.retain(|o| o.field_path != "/additionalType");
+            it.extra_origins.push(note("/additionalType", Origin::Declared, "manifest", None));
         }
         if let Some(sid) = &row.subject_id {
             it.declared_subjects.push((IdSystem::Contributor, None, sid.clone()));
@@ -454,51 +443,108 @@ fn note(path: &str, origin: Origin, method: &str, confidence: Option<f64>) -> de
     detect::OriginNote { field_path: path.into(), origin, method: method.into(), confidence }
 }
 
-#[derive(Default)]
-struct Carried {
-    /// Keys of files identical to an earlier entry (same contentUrl and sha256).
-    unchanged: Vec<String>,
-    /// `@id`s of earlier entries matched by contentUrl or by a move.
-    matched_prev: BTreeSet<String>,
+/// Batch-wide declarations for values headers do not state: the genomics
+/// assay, platform and reference, the imaging technique, and the variant
+/// origin. A value read from the file's header wins over the option.
+fn apply_declarations(items: &mut [Item], opts: &GenerateOptions) {
+    for it in items.iter_mut() {
+        let class = it.det.class;
+        if matches!(class, FileClass::GermlineVariantFile | FileClass::SomaticVariantFile) {
+            if let Some(v) = opts.variant_origin {
+                it.det.class = match v {
+                    VariantOrigin::Germline => FileClass::GermlineVariantFile,
+                    VariantOrigin::Somatic => FileClass::SomaticVariantFile,
+                };
+                it.det.origin("/additionalType", Origin::Declared, "option.variant_origin", None);
+            }
+        }
+        let class = it.det.class;
+        let mut missing = Vec::new();
+        if class.is_genomics() {
+            if it.det.measurement_technique.is_none() {
+                match opts.assay {
+                    Some(a) => {
+                        it.det.measurement_technique = Some(a.as_str().into());
+                        it.det.origin("/measurementTechnique", Origin::Declared, "option.assay", None);
+                    }
+                    None => missing.push("measurementTechnique (--assay)"),
+                }
+            }
+            if it.det.sequencing_platform.is_none() {
+                match opts.sequencing_platform {
+                    Some(p) => {
+                        it.det.sequencing_platform = Some(p);
+                        it.det.origin("/sequencingPlatform", Origin::Declared, "option.sequencing_platform", None);
+                    }
+                    None => missing.push("sequencingPlatform (--sequencing-platform)"),
+                }
+            }
+        }
+        if class.requires_reference_genome() && it.det.reference_genome.is_none() {
+            match opts.reference_genome {
+                Some(r) => {
+                    it.det.reference_genome = Some(r);
+                    it.det.origin("/referenceGenome", Origin::Declared, "option.reference_genome", None);
+                }
+                None => missing.push("referenceGenome (--reference-genome)"),
+            }
+        }
+        if class.is_imaging() && it.det.measurement_technique.is_none() {
+            match opts.imaging_technique {
+                Some(t) => {
+                    it.det.measurement_technique = Some(t.as_str().into());
+                    it.det.origin("/measurementTechnique", Origin::Declared, "option.imaging_technique", None);
+                }
+                None => missing.push("measurementTechnique (--imaging-technique)"),
+            }
+        }
+        if !missing.is_empty() {
+            it.det.notes.push(format!("the file does not state {}; set it or pass the option", missing.join(", ")));
+        }
+    }
 }
 
 /// Assign `@id`s (spec 6.3).
-fn assign_ids(items: &mut [Item], prev: Option<&Sidecar>, source_id: &str, batch_id: &str) -> Carried {
-    let mut carried = Carried::default();
+fn assign_ids(items: &mut [Item], prev: Option<&Sidecar>, source_id: &str, batch_id: &str) {
     let prev_files: Vec<&FileObject> = prev.map(|p| p.files().map(|(_, f)| f).collect()).unwrap_or_default();
     let by_url: BTreeMap<&str, &FileObject> = prev_files.iter().map(|f| (f.content_url.as_str(), *f)).collect();
     let mut used: BTreeSet<&str> = BTreeSet::new();
     let sha = |it: &Item| it.det.digests.as_ref().expect("hashed").sha256.clone();
-    // Exact matches first, so moves only consider unmatched entries.
+    // Same content: by sha256 when the previous entry has it, else by md5.
+    let same = |f: &FileObject, it: &Item| {
+        let d = it.det.digests.as_ref().expect("hashed");
+        match &f.sha256 {
+            Some(s) => *s == d.sha256,
+            None => f.md5 == d.md5,
+        }
+    };
+    // Exact matches first, so moves only consider unmatched entries. A file
+    // whose content changed in place gets a new ID (FR-6), never a moved one.
+    let mut changed: BTreeSet<String> = BTreeSet::new();
     for it in items.iter_mut() {
         if let Some(f) = by_url.get(it.key.as_str()) {
-            carried.matched_prev.insert(f.id.clone());
-            if f.sha256 == sha(it) {
+            used.insert(f.id.as_str());
+            if same(f, it) {
                 it.id = f.id.clone();
-                used.insert(f.id.as_str());
-                carried.unchanged.push(it.key.clone());
             } else {
-                it.supersedes = Some(f.id.clone());
-                used.insert(f.id.as_str());
+                changed.insert(it.key.clone());
             }
         }
     }
     for it in items.iter_mut().filter(|it| it.id.is_empty()) {
         let s = sha(it);
-        if it.supersedes.is_none() {
+        if !changed.contains(&it.key) {
             let candidates: Vec<&&FileObject> =
-                prev_files.iter().filter(|f| f.sha256 == s && !used.contains(f.id.as_str())).collect();
+                prev_files.iter().filter(|f| same(f, it) && !used.contains(f.id.as_str())).collect();
             if candidates.len() == 1 {
                 let f = candidates[0];
                 it.id = f.id.clone();
                 used.insert(f.id.as_str());
-                carried.matched_prev.insert(f.id.clone());
                 continue;
             }
         }
         it.id = ids::file_urn(source_id, batch_id, &it.key, &s);
     }
-    carried
 }
 
 /// Facts that depend on other files: index targets, mates, dictionaries,
@@ -509,7 +555,6 @@ fn resolve_cross_file(items: &mut [Item]) {
     let known_subjects: BTreeMap<String, ()> =
         items.iter().flat_map(|it| it.det.subjects.iter().map(|s| (s.2.clone(), ()))).collect();
     let classes: Vec<FileClass> = items.iter().map(|it| it.det.class).collect();
-    let modalities: Vec<Modality> = items.iter().map(|it| it.det.modality).collect();
 
     for i in 0..items.len() {
         let key = items[i].key.clone();
@@ -526,17 +571,11 @@ fn resolve_cross_file(items: &mut [Item]) {
                     }
                 }
             }
-            FileClass::SequenceReadsFile => {
+            FileClass::FastqFile => {
                 if let Some(t) = detect::mate_name(name).and_then(|m| by_key.get(&join(dir, &m)).copied()) {
                     items[i].paired_with = Some(ids[t].clone());
                     items[i].extra_origins.push(note("/pairedWith", Origin::Inferred, "name.mate", Some(0.8)));
                 }
-            }
-            FileClass::AlignmentFile | FileClass::VariantFile if items[i].det.reference_genome.is_none() => {
-                let it = &mut items[i];
-                it.det.reference_genome = Some("unknown".into());
-                it.extra_origins.push(note("/referenceGenome", Origin::Inferred, "none", Some(0.0)));
-                it.det.notes.push("reference genome not found in the header; set referenceGenome".into());
             }
             FileClass::DocumentationFile => {
                 if let Some(m) = items[i].det.bulk_manifest.clone() {
@@ -554,11 +593,6 @@ fn resolve_cross_file(items: &mut [Item]) {
                             about.push(ids[t].clone());
                         }
                     }
-                    let modality = about
-                        .first()
-                        .and_then(|id| ids.iter().position(|x| x == id))
-                        .map_or(Modality::ClinicalFhir, |j| modalities[j]);
-                    items[i].det.modality = modality;
                     items[i].about = Some(about);
                 } else {
                     // A data dictionary documents the data files in its directory.
@@ -577,9 +611,6 @@ fn resolve_cross_file(items: &mut [Item]) {
                     } else {
                         siblings
                     };
-                    if let Some(&j) = siblings.first() {
-                        items[i].det.modality = modalities[j];
-                    }
                     items[i].about = Some(siblings.iter().map(|&j| ids[j].clone()).collect());
                     items[i].extra_origins.push(note("/about", Origin::Inferred, "name.dictionary", Some(0.7)));
                     if siblings.is_empty() {
@@ -625,33 +656,40 @@ fn file_object(it: &Item, header: &SensitivityDeclaration) -> FileObject {
         it.key.clone(),
         it.meta.size,
         d.encoding_format.clone(),
-        dg.sha256.clone(),
-        d.modality,
+        dg.md5.clone(),
+        Some(dg.sha256.clone()),
     );
-    f.md5 = Some(dg.md5.clone());
     f.compression = d.compression;
-    f.supersedes = it.supersedes.clone();
     f.record_count = d.record_count;
     match d.class {
         FileClass::FhirBundleFile => f.bundle_type = d.bundle_type.or(Some(BundleType::Collection)),
         FileClass::FhirResourceFile | FileClass::FhirNdjsonFile => f.resource_type = d.resource_type.clone(),
         FileClass::OmopTableFile => f.cdm_table = d.cdm_table.clone(),
-        FileClass::CcdaDocumentFile => f.template_ids = d.template_ids.clone(),
-        FileClass::TabularFile => f.table_name = d.table_name.clone(),
         FileClass::DocumentationFile => {
             f.about = Some(it.about.clone().unwrap_or_default().into_iter().map(NodeRef::new).collect())
         }
-        FileClass::AlignmentFile | FileClass::VariantFile => f.reference_genome = d.reference_genome.clone(),
-        FileClass::SequenceReadsFile => f.paired_with = it.paired_with.clone().map(NodeRef::new),
+        FileClass::FastqFile => f.paired_with = it.paired_with.clone().map(NodeRef::new),
         FileClass::IndexFile => f.index_of = it.index_of.clone().map(NodeRef::new),
         _ => {}
+    }
+    if d.class.is_genomics() {
+        f.measurement_technique = d.measurement_technique.clone();
+        f.sequencing_platform = d.sequencing_platform;
+        f.platform = d.platform.clone();
+    }
+    if d.class.requires_reference_genome() {
+        f.reference_genome = d.reference_genome;
+    }
+    if d.class.is_imaging() {
+        f.measurement_technique = d.measurement_technique.clone();
     }
     // Subjects.
     let ids: Vec<String> = match &it.subject_ids_override {
         Some(v) => v.clone(),
         None => d.subjects.iter().map(|s| s.2.clone()).collect::<BTreeSet<_>>().into_iter().collect(),
     };
-    if d.class.requires_subject_ids() || (!ids.is_empty() && ids.len() <= FILE_SUBJECT_LIMIT) {
+    // An empty list is invalid; a class that requires subjects then lacks the field.
+    if !ids.is_empty() && (d.class.requires_subject_ids() || ids.len() <= FILE_SUBJECT_LIMIT) {
         f.subject_ids = Some(ids);
     }
     // Per-file overrides in the restrictive direction (spec 6.2).
@@ -660,7 +698,8 @@ fn file_object(it: &Item, header: &SensitivityDeclaration) -> FileObject {
     if d.class == FileClass::FhirBundleFile && d.bundle_type.is_none() {
         origins.push(note("/bundleType", Origin::Inferred, "default", Some(0.0)));
     }
-    for flag in &d.flags {
+    // A flag the class fixes is never set per file.
+    for flag in d.flags.iter().filter(|f| d.class.fixed(**f).is_none()) {
         if header.flag(*flag) == Some(false) {
             s.set_flag(*flag, Some(true));
             origins.push(note(&format!("/sensitivity/{}", flag.as_str()), Origin::Detected, "content", None));
@@ -757,7 +796,12 @@ pub(crate) fn globs_for(members: &[&str], all: &[&str]) -> Vec<String> {
 }
 
 /// Proposed file sets with their member indexes (spec 5.3).
-fn propose_sets(items: &[Item], all_keys: &[&str], opts: &GenerateOptions) -> Result<Vec<(FileSet, Vec<usize>)>> {
+fn propose_sets(
+    items: &[Item],
+    all_keys: &[&str],
+    opts: &GenerateOptions,
+    notes: &mut Vec<String>,
+) -> Result<Vec<(FileSet, Vec<usize>)>> {
     let mut groups: BTreeMap<(SetClass, String), Vec<usize>> = BTreeMap::new();
     let by_dir = |class: FileClass| -> BTreeMap<String, Vec<usize>> {
         let mut m: BTreeMap<String, Vec<usize>> = BTreeMap::new();
@@ -789,11 +833,13 @@ fn propose_sets(items: &[Item], all_keys: &[&str], opts: &GenerateOptions) -> Re
     let all_of = |class: FileClass| -> Vec<usize> {
         items.iter().enumerate().filter(|(_, it)| it.det.class == class).map(|(i, _)| i).collect()
     };
-    let mut bundles = all_of(FileClass::FhirBundleFile);
-    bundles.extend(all_of(FileClass::FhirResourceFile));
-    bundles.sort();
+    let bundles = all_of(FileClass::FhirBundleFile);
     if !bundles.is_empty() {
         groups.insert((SetClass::FhirBundleCollection, String::new()), bundles);
+    }
+    let resources = all_of(FileClass::FhirResourceFile);
+    if !resources.is_empty() {
+        groups.insert((SetClass::FhirResourceCollection, String::new()), resources);
     }
     let ccda = all_of(FileClass::CcdaDocumentFile);
     if !ccda.is_empty() {
@@ -815,6 +861,7 @@ fn propose_sets(items: &[Item], all_keys: &[&str], opts: &GenerateOptions) -> Re
         let label = match class {
             SetClass::FhirBulkExport => "FHIR bulk export",
             SetClass::FhirBundleCollection => "FHIR bundles",
+            SetClass::FhirResourceCollection => "FHIR resources",
             SetClass::OmopCdmInstance => "OMOP CDM instance",
             SetClass::CcdaDocumentSet => "C-CDA documents",
             SetClass::TabularDataset => "Tabular dataset",
@@ -846,7 +893,7 @@ fn propose_sets(items: &[Item], all_keys: &[&str], opts: &GenerateOptions) -> Re
         }
         let mut origins = Vec::new();
         match class {
-            SetClass::FhirBulkExport | SetClass::FhirBundleCollection => {
+            SetClass::FhirBulkExport | SetClass::FhirBundleCollection | SetClass::FhirResourceCollection => {
                 let mut c = vec![standards::FHIR_R4.to_string()];
                 match opts.us_core.as_deref() {
                     Some("none") => {}
@@ -881,7 +928,7 @@ fn propose_sets(items: &[Item], all_keys: &[&str], opts: &GenerateOptions) -> Re
             }
             SetClass::OmopCdmInstance => {
                 s.conforms_to = Some(vec![standards::OMOP_CDM_54.into()]);
-                omop_set(&mut s, &members, items, opts, &mut origins)?;
+                omop_set(&mut s, &members, items, opts, &mut origins, notes)?;
             }
             SetClass::CcdaDocumentSet => {
                 s.conforms_to = Some(vec![standards::CCDA_21.into()]);
@@ -905,6 +952,7 @@ fn omop_set(
     items: &[Item],
     opts: &GenerateOptions,
     origins: &mut Vec<ValueOrigin>,
+    notes: &mut Vec<String>,
 ) -> Result<()> {
     let row = members.iter().find_map(|&i| items[i].det.cdm_source_row.clone()).unwrap_or_default();
     let get = |k: &str| row.get(k).filter(|v| !v.is_empty()).cloned();
@@ -929,20 +977,19 @@ fn omop_set(
     if name.is_none() {
         missing.push("--cdm-source-name");
     }
+    // The model pins OMOP CDM 5.4 in conformsTo. When neither cdm_source nor
+    // the columns say 5.4, that claim is inferred.
     let hints: BTreeSet<&str> = members.iter().filter_map(|&i| items[i].det.cdm_version_hint).collect();
-    let version = get("cdm_version").map(|v| v.trim_start_matches(['v', 'V']).to_string()).or_else(|| {
-        if let Some(v) = &opts.cdm_version {
-            origins.push(origin("/cdmSource/cdmVersion", Origin::Declared, "option.cdm_version", None));
-            return Some(v.clone());
+    let version = get("cdm_version")
+        .map(|v| v.trim_start_matches(['v', 'V']).to_string())
+        .or_else(|| (hints.len() == 1).then(|| hints.iter().next().unwrap().to_string()));
+    match version.as_deref() {
+        Some(v) if v == "5.4" || v.starts_with("5.4.") => {}
+        Some(v) => {
+            origins.push(origin("/conformsTo", Origin::Inferred, "omop.version", Some(0.0)));
+            notes.push(format!("OMOP CDM version {v}: the model accepts OMOP CDM 5.4 only"));
         }
-        if hints.len() == 1 {
-            origins.push(origin("/cdmSource/cdmVersion", Origin::Inferred, "omop.version_columns", Some(0.8)));
-            return hints.iter().next().map(|h| h.to_string());
-        }
-        None
-    });
-    if version.is_none() {
-        missing.push("--cdm-version");
+        None => origins.push(origin("/conformsTo", Origin::Inferred, "omop.default", Some(0.5))),
     }
     if !missing.is_empty() {
         let dir = split_key(&items[members[0]].key).0;
@@ -962,7 +1009,6 @@ fn omop_set(
         cdm_etl_reference: get("cdm_etl_reference"),
         source_release_date: date("source_release_date"),
         cdm_release_date: date("cdm_release_date"),
-        cdm_version: version.unwrap(),
     });
     Ok(())
 }
@@ -1153,6 +1199,7 @@ pub(crate) mod tests_support {
         GenerateOptions {
             identity: IdentityOptions {
                 contributor_id: Some("ta2-site-a".into()),
+                contributor_contact: Some("data-steward@ta2-site-a.example.org".into()),
                 source_id: Some("src-1".into()),
                 bucket: Some("rddc-deposit".into()),
                 prefix: Some("{sourceId}/{batchId}/".into()),
@@ -1227,7 +1274,7 @@ mod tests {
         let store = MemStore::new(sample_batch());
         let a = generate_from(&store, &opts(), &|_, _| {}).unwrap();
         let f = a.sidecar.files().next().unwrap().1;
-        assert_eq!(f.id, ids::file_urn("src-1", "b01", &f.content_url, &f.sha256));
+        assert_eq!(f.id, ids::file_urn("src-1", "b01", &f.content_url, f.sha256.as_deref().unwrap()));
     }
 
     #[test]

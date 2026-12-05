@@ -7,13 +7,16 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 use anyhow::{anyhow, bail, Context, Result};
+use clap::builder::PossibleValuesParser;
 use clap::{Args, Parser, Subcommand, ValueEnum};
 
 use rddc_sidecar_core::artifacts::{self, SIDECAR_NAME};
 use rddc_sidecar_core::confirm::{self, Selectors};
 use rddc_sidecar_core::detect::FhirSubject;
 use rddc_sidecar_core::generate::{self, GenerateOptions, IdentityOptions};
-use rddc_sidecar_core::model::{Flag, Interaction, Sidecar};
+use rddc_sidecar_core::model::{
+    Flag, GenomicsAssay, ImagingTechnique, Interaction, ReferenceGenome, SequencingPlatform, Sidecar, VariantOrigin,
+};
 use rddc_sidecar_core::report::Report;
 use rddc_sidecar_core::validate::{self, ValidateOptions};
 use rddc_sidecar_core::{inspect, io as rio, manifest, notice};
@@ -57,7 +60,7 @@ enum Format {
 
 #[derive(Subcommand)]
 enum Command {
-    /// Draft _rddc_sidecar.json for a batch directory, then validate it.
+    /// Draft _sidecar.json for a batch directory, then validate it.
     Generate {
         batch_dir: PathBuf,
         #[command(flatten)]
@@ -69,7 +72,7 @@ enum Command {
     Confirm(ConfirmArgs),
     /// Write a file-free sidecar for a withdrawal, restriction or consent batch.
     Notice(NoticeArgs),
-    /// Start from a contributor manifest CSV (key, modality, sha256, md5, subject_id).
+    /// Start from a contributor manifest CSV (key, class, sha256, md5, subject_id).
     FromTable {
         manifest: PathBuf,
         batch_dir: PathBuf,
@@ -84,11 +87,15 @@ enum Command {
 
 #[derive(Args, Clone, Default)]
 struct IdentityArgs {
-    /// ACT source descriptor (JSON). Fills contributorId, sourceId, url and registerVersion.
+    /// ACT source descriptor (JSON). Fills contributorId, contributorContact, sourceId, url and
+    /// registerVersion.
     #[arg(long = "source", value_name = "FILE")]
     source: Option<PathBuf>,
     #[arg(long)]
     contributor_id: Option<String>,
+    /// Contact email for the batch.
+    #[arg(long, value_name = "EMAIL")]
+    contributor_contact: Option<String>,
     #[arg(long)]
     source_id: Option<String>,
     #[arg(long)]
@@ -106,6 +113,7 @@ impl IdentityArgs {
         Ok(IdentityOptions {
             descriptor: self.source.as_deref().map(rio::read_descriptor).transpose()?,
             contributor_id: self.contributor_id.clone(),
+            contributor_contact: self.contributor_contact.clone(),
             source_id: self.source_id.clone(),
             bucket: self.bucket.clone(),
             prefix: self.prefix.clone(),
@@ -124,24 +132,18 @@ struct GenerateArgs {
     #[command(flatten)]
     identity: IdentityArgs,
     /// Payload interaction. File-free interactions use `notice`.
-    #[arg(long, default_value = "upsert", value_parser = ["upsert"])]
+    #[arg(long, default_value = "add", value_parser = ["add"])]
     interaction: String,
     /// An earlier sidecar of the source: carry file @ids forward.
     #[arg(long, value_name = "SIDECAR")]
     previous: Option<PathBuf>,
-    /// Write a correction of --previous: only new or changed files.
-    #[arg(long, requires = "previous")]
-    correction: bool,
-    /// In a correction, retire earlier files missing from the directory.
-    #[arg(long, requires = "correction")]
-    retire_missing: bool,
     /// Attest that Safe Harbor direct identifiers were removed.
     #[arg(long)]
     attest_direct_identifiers_removed: bool,
     /// The payload is synthetic: identifier findings become warnings.
     #[arg(long)]
     synthetic: bool,
-    /// Declare a header sensitivity flag, e.g. containsZipCodes=false (repeatable).
+    /// Declare a header sensitivity flag, e.g. containsSubStateGeography=false (repeatable).
     #[arg(long, value_name = "FLAG=BOOL")]
     declare: Vec<String>,
     /// How FHIR subject IDs are taken.
@@ -153,7 +155,7 @@ struct GenerateArgs {
     /// Leave matching files out (repeatable).
     #[arg(long, value_name = "GLOB")]
     exclude: Vec<String>,
-    /// Output path [default: <batch-dir>/_rddc_sidecar.json].
+    /// Output path [default: <batch-dir>/_sidecar.json].
     #[arg(long)]
     output: Option<PathBuf>,
     /// Overwrite an existing output.
@@ -174,9 +176,21 @@ struct GenerateArgs {
     /// cdm_source_name when there is no cdm_source table.
     #[arg(long)]
     cdm_source_name: Option<String>,
-    /// CDM version when there is no cdm_source table.
-    #[arg(long)]
-    cdm_version: Option<String>,
+    /// Sequencing assay of genomics files whose headers do not say.
+    #[arg(long, value_parser = PossibleValuesParser::new(GenomicsAssay::ALL.iter().map(|v| v.as_str())))]
+    assay: Option<String>,
+    /// Sequencing platform of genomics files whose headers do not say.
+    #[arg(long, value_parser = PossibleValuesParser::new(SequencingPlatform::ALL.iter().map(|v| v.as_str())))]
+    sequencing_platform: Option<String>,
+    /// Reference assembly of alignments and variants whose headers do not say.
+    #[arg(long, value_parser = PossibleValuesParser::new(ReferenceGenome::ALL.iter().map(|v| v.as_str())))]
+    reference_genome: Option<String>,
+    /// Imaging technique of images whose headers do not say.
+    #[arg(long, value_parser = PossibleValuesParser::new(ImagingTechnique::ALL.iter().map(|v| v.as_str())))]
+    imaging_technique: Option<String>,
+    /// Declare every VCF germline or somatic instead of inferring it from the header.
+    #[arg(long, value_parser = PossibleValuesParser::new(VariantOrigin::ALL.iter().map(|v| v.as_str())))]
+    variant_origin: Option<String>,
     /// US Core version for FHIR sets (e.g. 6.1), or `none`.
     #[arg(long)]
     us_core: Option<String>,
@@ -197,9 +211,6 @@ struct ValidateArgs {
     /// ACT source descriptor (JSON).
     #[arg(long = "source", value_name = "FILE")]
     source: Option<PathBuf>,
-    /// An earlier sidecar, to resolve supersedes, retiredFiles and wasDerivedFrom.
-    #[arg(long, value_name = "SIDECAR")]
-    previous: Option<PathBuf>,
     /// Skip hashing; sizes and reconciliation still run.
     #[arg(long)]
     no_checksums: bool,
@@ -391,9 +402,7 @@ fn generate_cmd(batch_dir: &Path, g: &GenerateArgs, manifest: Option<manifest::M
     let opts = GenerateOptions {
         identity: identity.clone(),
         batch_id: g.identity.batch_id.clone(),
-        previous: previous.clone(),
-        correction: g.correction,
-        retire_missing: g.retire_missing,
+        previous,
         attest_direct_identifiers_removed: g.attest_direct_identifiers_removed,
         synthetic: g.synthetic,
         declare: parse_declare(&g.declare)?,
@@ -410,7 +419,11 @@ fn generate_cmd(batch_dir: &Path, g: &GenerateArgs, manifest: Option<manifest::M
         export_time: g.export_time.clone(),
         vocabulary_version: g.vocabulary_version.clone(),
         cdm_source_name: g.cdm_source_name.clone(),
-        cdm_version: g.cdm_version.clone(),
+        assay: g.assay.as_deref().and_then(GenomicsAssay::parse),
+        sequencing_platform: g.sequencing_platform.as_deref().and_then(SequencingPlatform::parse),
+        reference_genome: g.reference_genome.as_deref().and_then(ReferenceGenome::parse),
+        imaging_technique: g.imaging_technique.as_deref().and_then(ImagingTechnique::parse),
+        variant_origin: g.variant_origin.as_deref().and_then(VariantOrigin::parse),
         us_core: g.us_core.clone(),
         follow_symlinks: g.follow_symlinks,
         manifest,
@@ -436,7 +449,6 @@ fn generate_cmd(batch_dir: &Path, g: &GenerateArgs, manifest: Option<manifest::M
     let vopts = ValidateOptions {
         data_dir: Some(batch_dir.to_path_buf()),
         descriptor: identity.descriptor,
-        previous,
         checksums: false,
         exclude: g.exclude.clone(),
         skip_keys,
@@ -472,7 +484,6 @@ fn validate_cmd(a: &ValidateArgs, ui: &Ui) -> Result<ExitCode> {
     let opts = ValidateOptions {
         data_dir,
         descriptor: a.source.as_deref().map(rio::read_descriptor).transpose()?,
-        previous: a.previous.as_deref().map(rio::read_sidecar).transpose()?,
         checksums: !a.no_checksums,
         exclude: a.exclude.clone(),
         skip_keys: Vec::new(),

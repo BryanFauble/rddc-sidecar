@@ -7,7 +7,10 @@ use std::path::{Path, PathBuf};
 use rddc_sidecar_core::confirm::{confirm, Selectors};
 use rddc_sidecar_core::generate::{generate, GenerateOptions, IdentityOptions};
 use rddc_sidecar_core::io::to_canonical_json;
-use rddc_sidecar_core::model::{IdSystem, Interaction, Sidecar, SourceDescriptor, SubjectEntry};
+use rddc_sidecar_core::model::{
+    GenomicsAssay, IdSystem, ImagingTechnique, Interaction, Modality, ReferenceGenome, Sidecar, SourceDescriptor,
+    SubjectEntry, VariantOrigin,
+};
 use rddc_sidecar_core::notice::{notice, NoticeOptions};
 use rddc_sidecar_core::report::Report;
 use rddc_sidecar_core::validate::{validate_document, validate_path, ValidateOptions};
@@ -61,6 +64,7 @@ fn descriptor() -> SourceDescriptor {
     serde_json::from_value(json!({
         "conformsTo": ["https://w3id.org/rddc/source-descriptor/0.1.0"],
         "contributorId": "ta2-site-a",
+        "contributorContact": "data-steward@ta2-site-a.example.org",
         "sourceId": "src-1",
         "bucket": "rddc-deposit",
         "prefixPattern": "{sourceId}/{batchId}/",
@@ -118,7 +122,7 @@ fn vopts() -> ValidateOptions {
 
 impl Fx {
     fn validate_doc(&self, doc: &Value, mut opts: ValidateOptions) -> Report {
-        let p = self.dir.join("_rddc_sidecar.json");
+        let p = self.dir.join("_sidecar.json");
         std::fs::write(&p, serde_json::to_string_pretty(doc).unwrap()).unwrap();
         opts.data_dir = Some(self.dir.clone());
         validate_path(&p, &opts).unwrap()
@@ -183,7 +187,7 @@ fn syntax_rules() {
 }
 
 rule!(schema_invalid, "schema.invalid", |fx| fx.check(|d| {
-    obj(d, "").shift_remove("sidecarType");
+    obj(d, "").insert("batchName".into(), json!("x"));
 }));
 rule!(schema_unknown_class, "schema.unknown_class", |fx| {
     let i = fx.file("fhir/Patient.ndjson");
@@ -209,7 +213,7 @@ rule!(identity_duplicate_content_url, "identity.duplicate_content_url", |fx| {
 });
 rule!(identity_reserved_name, "identity.reserved_name", |fx| {
     let b = fx.file("notes/p1-note.txt");
-    fx.check(|d| *at(d, &format!("/distribution/{b}/contentUrl")) = json!("_rddc_sidecar.json"))
+    fx.check(|d| *at(d, &format!("/distribution/{b}/contentUrl")) = json!("_sidecar.json"))
 });
 rule!(identity_url_batch_mismatch, "identity.url_batch_mismatch", |fx| fx.check(|d| {
     *at(d, "/url") = json!("s3://rddc-deposit/src-1/other/");
@@ -276,22 +280,24 @@ rule!(references_self, "references.self", |fx| {
     })
 });
 
-#[test]
-fn references_external_unresolved() {
-    let fx = fx();
+rule!(references_unknown_input_file, "references.unknown_node", |fx| {
+    // A file's wasDerivedFrom names only files in the same sidecar.
     let i = fx.file("notes/p1-note.txt");
-    let other = json!("urn:uuid:00000000-0000-4000-8000-0000000000aa");
+    fx.check(|d| {
+        obj(d, &format!("/distribution/{i}"))
+            .insert("wasDerivedFrom".into(), json!([{"@id": "urn:uuid:00000000-0000-4000-8000-0000000000aa"}]));
+    })
+});
+
+#[test]
+fn references_input_file_in_sidecar() {
+    let fx = fx();
+    let (i, j) = (fx.file("notes/p1-note.txt"), fx.file("fhir/Patient.ndjson"));
     let mut d = fx.doc.clone();
-    obj(&mut d, &format!("/distribution/{i}")).insert("supersedes".into(), other);
-    // Without --previous: info, checked at receipt.
+    let id = d["distribution"][j]["@id"].clone();
+    obj(&mut d, &format!("/distribution/{i}")).insert("wasDerivedFrom".into(), json!([{"@id": id}]));
     let r = fx.validate_doc(&d, vopts());
-    let f = r.findings.iter().find(|f| f.rule == "references.external_unresolved").unwrap();
-    assert_eq!(f.severity, rddc_sidecar_core::report::Severity::Info);
-    // With --previous that lacks the target: error.
-    let prev: Sidecar = serde_json::from_value(fx.doc.clone()).unwrap();
-    let r = fx.validate_doc(&d, ValidateOptions { previous: Some(prev), ..vopts() });
-    let f = r.findings.iter().find(|f| f.rule == "references.external_unresolved").unwrap();
-    assert_eq!(f.severity, rddc_sidecar_core::report::Severity::Error);
+    assert!(r.ok, "{:#?}", r.findings);
 }
 
 rule!(subjects_duplicate, "subjects.duplicate", |fx| fx.check(|d| {
@@ -336,7 +342,7 @@ fn notice_rules() {
     assert!(v(&w).ok, "{:#?}", v(&w).findings);
     let mut empty = w.clone();
     *at(&mut empty, "/subjects") = json!([]);
-    assert_rule(&v(&empty), "subjects.required_for_notice");
+    assert_rule(&v(&empty), "subjects.empty_table");
     let mut with_file = w.clone();
     let fx = fx();
     let f = fx.doc["distribution"][fx.file("notes/p1-note.txt")].clone();
@@ -347,6 +353,27 @@ fn notice_rules() {
     let mut no_ref = c.clone();
     obj(&mut no_ref, "/subjects/0").shift_remove("consentRef");
     assert_rule(&v(&no_ref), "subjects.consent_ref_missing");
+}
+
+#[test]
+fn subjects_empty_table_in_add_batches() {
+    let fx = fx();
+    let mut d = fx.doc.clone();
+    *at(&mut d, "/subjects") = json!([]);
+    // Clinical files need subjects.
+    let r = fx.validate_doc(&d, vopts());
+    assert_rule(&r, "subjects.empty_table");
+    // An add batch of metadata files alone may have none.
+    let meta = |d: &mut Value| {
+        for item in at(d, "/distribution").as_array_mut().unwrap() {
+            if item["@type"] == "cr:FileObject" {
+                item["modality"] = json!("metadata");
+            }
+        }
+    };
+    meta(&mut d);
+    let r = fx.validate_doc(&d, vopts());
+    assert!(!r.has_rule("subjects.empty_table"), "{:#?}", r.findings);
 }
 
 #[test]
@@ -387,13 +414,14 @@ rule!(sensitivity_free_text_contradiction, "sensitivity.free_text_contradiction"
 fn sensitivity_biometrics_undeclared() {
     let mut files = base_files();
     files.push(("images/scan.png", b"\x89PNG\r\n\x1a\n0000".to_vec()));
-    let fx = fx_with(&files, gen_opts());
+    let opts = GenerateOptions { imaging_technique: Some(ImagingTechnique::Photography), ..gen_opts() };
+    let fx = fx_with(&files, opts.clone());
     assert_rule(&fx.base(), "sensitivity.biometrics_undeclared");
     let declared = fx_with(
         &files,
         GenerateOptions {
             declare: vec![(rddc_sidecar_core::model::Flag::ContainsBiometricIdentifiers, false)],
-            ..gen_opts()
+            ..opts
         },
     );
     assert!(!declared.base().has_rule("sensitivity.biometrics_undeclared"));
@@ -437,7 +465,7 @@ rule!(conformance_omop_required_tables, "conformance.omop_required_tables", |fx|
         at(d, &format!("/distribution/{s}/hasPart")).as_array_mut().unwrap().retain(|p| p["@id"] != id);
     })
 });
-rule!(conformance_omop_unknown_table, "conformance.omop_unknown_table", |fx| {
+rule!(schema_omop_unknown_table, "schema.invalid", |fx| {
     let i = fx.file("omop/person.csv");
     fx.check(|d| *at(d, &format!("/distribution/{i}/cdmTable")) = json!("personnel"))
 });
@@ -462,16 +490,13 @@ rule!(conformance_compression, "conformance.compression", |fx| {
 rule!(conformance_unassigned, "conformance.unassigned", |fx| fx.check(|d| {
     at(d, "/distribution").as_array_mut().unwrap().retain(|x| x["@id"] != "fhir_bulk_export");
 }));
-rule!(derived_provenance, "derived.provenance", |fx| fx.check(|d| {
-    *at(d, "/sidecarType") = json!("derived");
-}));
 
 #[test]
 fn confirmation_unconfirmed_inferred() {
     let tmp = tempfile::tempdir().unwrap();
     write_files(tmp.path(), &base_files());
     let g = generate(tmp.path(), &gen_opts(), &|_, _| {}).unwrap();
-    let p = tmp.path().join("_rddc_sidecar.json");
+    let p = tmp.path().join("_sidecar.json");
     std::fs::write(&p, to_canonical_json(&g.sidecar)).unwrap();
     let opts = ValidateOptions { data_dir: Some(tmp.path().into()), ..vopts() };
     assert_rule(&validate_path(&p, &opts).unwrap(), "confirmation.unconfirmed_inferred");
@@ -487,47 +512,31 @@ fn register_descriptor_absent() {
 rule!(register_mismatch, "register.mismatch", |fx| fx.check(|d| {
     *at(d, "/contributorId") = json!("someone-else");
 }));
-rule!(register_modality, "register.modality", |fx| {
-    let i = fx.file("notes/p1-note.txt");
-    fx.check(|d| *at(d, &format!("/distribution/{i}/modality")) = json!("genomics"))
-});
+#[test]
+fn register_modality() {
+    // The class sets the modality: clinical notes need clinical_text registered.
+    let fx = fx();
+    let mut d = descriptor();
+    d.modalities.retain(|m| m.as_str() != "clinical_text");
+    let r = fx.validate_doc(&fx.doc, ValidateOptions { descriptor: Some(d), ..vopts() });
+    assert_rule(&r, "register.modality");
+}
 rule!(register_descriptor_stale, "register.descriptor_stale", |fx| fx.check(|d| {
     *at(d, "/registerVersion") = json!("2026-01-01");
 }));
 
 #[test]
-fn reconciliation_carried_over_in_corrections() {
+fn previous_gives_changed_content_a_new_id() {
     let fx = fx();
     let prev: Sidecar = serde_json::from_value(fx.doc.clone()).unwrap();
     std::fs::write(fx.dir.join("notes/p1-note.txt"), b"Seen today. Corrected.\n").unwrap();
-    std::fs::remove_file(fx.dir.join("_rddc_sidecar.json")).ok();
-    let opts = GenerateOptions { batch_id: "b02".into(), previous: Some(prev.clone()), correction: true, ..gen_opts() };
+    std::fs::remove_file(fx.dir.join("_sidecar.json")).ok();
+    let opts = GenerateOptions { batch_id: "b02".into(), previous: Some(prev.clone()), ..gen_opts() };
     let g = generate(&fx.dir, &opts, &|_, _| {}).unwrap();
-    let files: Vec<_> = g.sidecar.files().map(|(_, f)| f.clone()).collect();
-    assert_eq!(files.len(), 1, "only the changed file");
+    assert_eq!(g.sidecar.files().count(), prev.files().count(), "every file is listed");
     let old = prev.files().find(|(_, f)| f.content_url == "notes/p1-note.txt").unwrap().1;
-    assert_eq!(files[0].supersedes.as_deref(), Some(old.id.as_str()));
-    assert_ne!(files[0].id, old.id);
-    assert_eq!(g.sidecar.supersedes.as_deref(), Some(prev.id.as_str()));
-    let (sc, _) = confirm(&g.sidecar, &Selectors { all_inferred: true, ..Default::default() }).unwrap();
-    let doc: Value = serde_json::from_str(&to_canonical_json(&sc)).unwrap();
-    let r = fx.validate_doc(&doc, ValidateOptions { previous: Some(prev), ..vopts() });
-    assert_rule(&r, "reconciliation.carried_over");
-    assert!(!r.has_rule("reconciliation.unlisted_object"), "{:#?}", r.findings);
-    assert!(!r.has_rule("references.external_unresolved"), "{:#?}", r.findings);
-}
-
-#[test]
-fn correction_requires_retire_missing_for_deleted_files() {
-    let fx = fx();
-    let prev: Sidecar = serde_json::from_value(fx.doc.clone()).unwrap();
-    std::fs::remove_file(fx.dir.join("notes/p1-note.txt")).unwrap();
-    std::fs::remove_file(fx.dir.join("_rddc_sidecar.json")).ok();
-    let opts = GenerateOptions { batch_id: "b02".into(), previous: Some(prev.clone()), correction: true, ..gen_opts() };
-    assert!(generate(&fx.dir, &opts, &|_, _| {}).is_err());
-    let g = generate(&fx.dir, &GenerateOptions { retire_missing: true, ..opts }, &|_, _| {}).unwrap();
-    let old = prev.files().find(|(_, f)| f.content_url == "notes/p1-note.txt").unwrap().1;
-    assert_eq!(g.sidecar.retired_files.unwrap(), vec![old.id.clone()]);
+    let new = g.sidecar.files().find(|(_, f)| f.content_url == "notes/p1-note.txt").unwrap().1;
+    assert_ne!(new.id, old.id, "changed content gets a new @id (FR-6)");
 }
 
 #[test]
@@ -535,7 +544,7 @@ fn previous_carries_ids_forward_and_follows_moves() {
     let fx = fx();
     let prev: Sidecar = serde_json::from_value(fx.doc.clone()).unwrap();
     let old = prev.files().find(|(_, f)| f.content_url == "notes/p1-note.txt").unwrap().1.clone();
-    std::fs::remove_file(fx.dir.join("_rddc_sidecar.json")).ok();
+    std::fs::remove_file(fx.dir.join("_sidecar.json")).ok();
     std::fs::rename(fx.dir.join("notes/p1-note.txt"), fx.dir.join("notes/p1-moved.txt")).unwrap();
     let opts = GenerateOptions { batch_id: "b02".into(), previous: Some(prev.clone()), ..gen_opts() };
     let g = generate(&fx.dir, &opts, &|_, _| {}).unwrap();
@@ -559,7 +568,9 @@ fn reports_never_contain_values() {
 #[test]
 fn hostile_file_names() {
     let long = format!("deep/{}/{}.txt", "d".repeat(200), "n".repeat(200));
-    let names = ["unicode/ünïcødé 文件.csv", "spaces/a file with spaces.txt", "glob/[x]*?.txt", "dots/a..b.txt", &long];
+    // Tables throughout: a .txt file would be a clinical document, which needs subjects.
+    let long = long.replace(".txt", ".csv");
+    let names = ["unicode/ünïcødé 文件.csv", "spaces/a file with spaces.csv", "glob/[x]*?.csv", "dots/a..b.csv", &long];
     let files: Vec<(&str, Vec<u8>)> = names.iter().map(|n| (*n, b"a,b\n1,2\n3,4\n".to_vec())).collect();
     let tmp = tempfile::tempdir().unwrap();
     write_files(tmp.path(), &files);
@@ -567,6 +578,7 @@ fn hostile_file_names() {
     let opts = GenerateOptions {
         identity: IdentityOptions {
             contributor_id: Some("c".into()),
+            contributor_contact: Some("c@example.org".into()),
             source_id: Some("s".into()),
             bucket: Some("rddc-x".into()),
             prefix: Some("{sourceId}/{batchId}/".into()),
@@ -578,13 +590,107 @@ fn hostile_file_names() {
     let urls: Vec<String> = g.sidecar.files().map(|(_, f)| f.content_url.clone()).collect();
     assert_eq!(urls.len(), names.len(), "hidden files are left out: {urls:?}");
     let (sc, _) = confirm(&g.sidecar, &Selectors { all_inferred: true, ..Default::default() }).unwrap();
-    let p = tmp.path().join("_rddc_sidecar.json");
+    let p = tmp.path().join("_sidecar.json");
     std::fs::write(&p, to_canonical_json(&sc)).unwrap();
     let r = validate_path(&p, &ValidateOptions { data_dir: Some(tmp.path().into()), ..Default::default() }).unwrap();
     let unexpected: Vec<_> = r
         .findings
         .iter()
-        .filter(|f| !matches!(f.rule.as_str(), "register.descriptor_absent" | "subjects.name_like_id"))
+        // Plain tables yield no subjects.
+        .filter(|f| {
+            !matches!(f.rule.as_str(), "register.descriptor_absent" | "subjects.name_like_id" | "subjects.empty_table")
+        })
         .collect();
     assert!(unexpected.is_empty(), "{unexpected:#?}");
+}
+
+/// A gzipped BAM with the given SAM header text.
+fn bam_bytes(header: &str) -> Vec<u8> {
+    let mut raw = b"BAM\x01".to_vec();
+    raw.extend((header.len() as u32).to_le_bytes());
+    raw.extend(header.as_bytes());
+    raw.extend(0u32.to_le_bytes());
+    let mut enc = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::default());
+    enc.write_all(&raw).unwrap();
+    enc.finish().unwrap()
+}
+
+fn genomics_files() -> Vec<(&'static str, Vec<u8>)> {
+    let mut files = base_files();
+    let fq = b"@r1\nACGT\n+\nIIII\n".to_vec();
+    files.push(("seq/s1_R1.fastq", fq.clone()));
+    files.push(("seq/s1_R2.fastq", fq));
+    files.push(("seq/s1.bam", bam_bytes("@HD\tVN:1.6\n@SQ\tSN:chr1\tLN:248956422\n@RG\tID:r\tPL:ILLUMINA\n")));
+    files.push(("seq/s1.vcf", b"##fileformat=VCFv4.2\n##contig=<ID=chr1,length=248956422>\n#CHROM\tPOS\n".to_vec()));
+    files.push(("images/face.png", b"\x89PNG\r\n\x1a\n0000".to_vec()));
+    files
+}
+
+#[test]
+fn genomics_and_imaging_get_concrete_classes_and_declared_values() {
+    let files = genomics_files();
+    let opts = GenerateOptions {
+        assay: Some(GenomicsAssay::Wgs),
+        // Fills the FASTQs; the BAM header states its own platform.
+        sequencing_platform: Some(rddc_sidecar_core::model::SequencingPlatform::Other),
+        imaging_technique: Some(ImagingTechnique::Photography),
+        declare: vec![(rddc_sidecar_core::model::Flag::ContainsBiometricIdentifiers, true)],
+        ..gen_opts()
+    };
+    let fx = fx_with(&files, opts);
+    let item = |url: &str| fx.doc["distribution"][fx.file(url)].clone();
+    assert_eq!(item("seq/s1_R1.fastq")["additionalType"], "rddc:FastqFile");
+    assert_eq!(item("seq/s1_R1.fastq")["encodingFormat"], "text/plain");
+    assert_eq!(item("seq/s1_R1.fastq")["sequencingPlatform"], "other");
+    assert!(item("seq/s1_R1.fastq")["pairedWith"].is_object());
+    assert_eq!(item("seq/s1.bam")["additionalType"], "rddc:BamFile");
+    assert_eq!(item("seq/s1.bam")["sequencingPlatform"], "illumina");
+    assert_eq!(item("seq/s1.bam")["referenceGenome"], ReferenceGenome::Grch38.as_str());
+    assert_eq!(item("seq/s1.bam")["measurementTechnique"], "wgs");
+    assert_eq!(item("seq/s1.vcf")["additionalType"], "rddc:GermlineVariantFile");
+    assert_eq!(item("images/face.png")["additionalType"], "rddc:ImageFile");
+    assert_eq!(item("images/face.png")["measurementTechnique"], "photography");
+    // Genomics files carry no per-file flags: the class fixes them.
+    assert!(item("seq/s1.bam").get("sensitivity").is_none());
+    let mut d = descriptor();
+    d.modalities.extend([Modality::Genomics, Modality::Imaging]);
+    let r = fx.validate_doc(&fx.doc, ValidateOptions { descriptor: Some(d), ..vopts() });
+    assert!(r.ok, "{:#?}", r.findings);
+}
+
+#[test]
+fn undeclared_genomics_values_are_noted_and_fail_the_schema() {
+    let tmp = tempfile::tempdir().unwrap();
+    write_files(tmp.path(), &genomics_files());
+    let g = generate(tmp.path(), &gen_opts(), &|_, _| {}).unwrap();
+    let notes = g.notes.join("\n");
+    assert!(notes.contains("seq/s1_R1.fastq: the file does not state measurementTechnique (--assay)"), "{notes}");
+    assert!(notes.contains("--imaging-technique"), "{notes}");
+    let doc = serde_json::to_vec(&g.sidecar).unwrap();
+    let r = validate_document(&doc, "x", &ValidateOptions::default());
+    assert!(r.findings.iter().any(|f| f.rule == "schema.invalid" && f.message.contains("measurementTechnique")));
+}
+
+#[test]
+fn variant_origin_declares_the_class() {
+    let opts = GenerateOptions {
+        assay: Some(GenomicsAssay::Wes),
+        sequencing_platform: Some(rddc_sidecar_core::model::SequencingPlatform::Illumina),
+        imaging_technique: Some(ImagingTechnique::Photography),
+        variant_origin: Some(VariantOrigin::Somatic),
+        ..gen_opts()
+    };
+    let tmp = tempfile::tempdir().unwrap();
+    write_files(tmp.path(), &genomics_files());
+    let g = generate(tmp.path(), &opts, &|_, _| {}).unwrap();
+    let (_, vcf) = g.sidecar.files().find(|(_, f)| f.content_url == "seq/s1.vcf").unwrap();
+    assert_eq!(vcf.additional_type.as_str(), "rddc:SomaticVariantFile");
+    let o = vcf.value_origins.iter().flatten().find(|o| o.field_path == "/additionalType").unwrap();
+    assert_eq!(o.origin.as_str(), "declared");
+    // An inferred class is confirmed or regenerated, never rejected.
+    let plain = generate(tmp.path(), &gen_opts(), &|_, _| {}).unwrap();
+    let (i, _) = plain.sidecar.files().find(|(_, f)| f.content_url == "seq/s1.vcf").unwrap();
+    let sel =
+        Selectors { fields: vec![format!("/distribution/{i}/additionalType")], reject: true, ..Default::default() };
+    assert!(confirm(&plain.sidecar, &sel).is_err());
 }

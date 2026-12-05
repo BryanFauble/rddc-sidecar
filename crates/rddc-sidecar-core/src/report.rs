@@ -36,7 +36,7 @@ pub fn stage_of(rule: &str) -> u8 {
         "references" => 6,
         "subjects" => 7,
         "sensitivity" => 8,
-        "conformance" | "derived" => 9,
+        "conformance" => 9,
         "confirmation" => 10,
         "register" => 11,
         _ => 12,

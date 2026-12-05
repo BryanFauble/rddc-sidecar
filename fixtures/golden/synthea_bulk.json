@@ -54,13 +54,12 @@
     "source": "cr:source",
     "subField": "cr:subField",
     "transform": "cr:transform",
-    "rddc": "https://w3id.org/rddc/sidecar/",
+    "rddc": "https://w3id.org/rddc/vocab/",
     "prov": "http://www.w3.org/ns/prov#",
     "additionalType": {
       "@id": "sc:additionalType",
       "@type": "@id"
     },
-    "assay": "rddc:assay",
     "batchId": "rddc:batchId",
     "bucket": "rddc:bucket",
     "bundleType": "rddc:bundleType",
@@ -71,7 +70,6 @@
     "cdmSourceAbbreviation": "rddc:cdmSourceAbbreviation",
     "cdmSourceName": "rddc:cdmSourceName",
     "cdmTable": "rddc:cdmTable",
-    "cdmVersion": "rddc:cdmVersion",
     "compression": "rddc:compression",
     "confidence": "rddc:confidence",
     "confirmed": "rddc:confirmed",
@@ -79,14 +77,17 @@
     "containsBiometricIdentifiers": "rddc:containsBiometricIdentifiers",
     "containsDates": "rddc:containsDates",
     "containsFreeText": "rddc:containsFreeText",
-    "containsZipCodes": "rddc:containsZipCodes",
+    "containsSubStateGeography": "rddc:containsSubStateGeography",
+    "contributorContact": "rddc:contributorContact",
     "contributorId": "rddc:contributorId",
-    "deliveryRole": "rddc:deliveryRole",
+    "diagnosisCodeSystems": "rddc:diagnosisCodeSystems",
     "directIdentifiersRemoved": "rddc:directIdentifiersRemoved",
-    "endedAtTime": "prov:endedAtTime",
+    "documentType": "rddc:documentType",
     "excludes": "cr:excludes",
     "exportTime": "rddc:exportTime",
     "fieldPath": "rddc:fieldPath",
+    "formDefinition": "rddc:formDefinition",
+    "formVersion": "rddc:formVersion",
     "idSystem": "rddc:idSystem",
     "identifierSystemUri": "rddc:identifierSystemUri",
     "indexOf": "rddc:indexOf",
@@ -95,12 +96,10 @@
     "issuedBy": "rddc:issuedBy",
     "method": "rddc:method",
     "modalities": "rddc:modalities",
-    "modality": "rddc:modality",
     "notes": "rddc:notes",
     "noticeRef": "rddc:noticeRef",
     "origin": "rddc:origin",
     "pairedWith": "rddc:pairedWith",
-    "parameters": "rddc:parameters",
     "platform": "rddc:platform",
     "prefixPattern": "rddc:prefixPattern",
     "processingHints": "rddc:processingHints",
@@ -108,28 +107,22 @@
     "referenceGenome": "rddc:referenceGenome",
     "region": "rddc:region",
     "registerVersion": "rddc:registerVersion",
+    "reportDocuments": "rddc:reportDocuments",
     "resourceType": "rddc:resourceType",
-    "retiredFiles": "rddc:retiredFiles",
-    "runId": "rddc:runId",
     "sensitivity": "rddc:sensitivity",
-    "sidecarType": "rddc:sidecarType",
+    "sequencingPlatform": "rddc:sequencingPlatform",
+    "software": "rddc:software",
     "sourceId": "rddc:sourceId",
     "sourceReleaseDate": "rddc:sourceReleaseDate",
-    "startedAtTime": "prov:startedAtTime",
     "subjectCount": "rddc:subjectCount",
     "subjectId": "rddc:subjectId",
     "subjectIds": "rddc:subjectIds",
     "subjects": "rddc:subjects",
-    "supersedes": "rddc:supersedes",
-    "supersedesBatch": "rddc:supersedesBatch",
     "synthetic": "rddc:synthetic",
-    "tableName": "rddc:tableName",
-    "templateIds": "rddc:templateIds",
     "valueOrigins": "rddc:valueOrigins",
     "vocabularyVersion": "rddc:vocabularyVersion",
     "wasAttributedTo": "prov:wasAttributedTo",
-    "wasDerivedFrom": "prov:wasDerivedFrom",
-    "wasGeneratedBy": "prov:wasGeneratedBy"
+    "wasDerivedFrom": "prov:wasDerivedFrom"
   },
   "@id": "urn:uuid:00000000-0000-4000-8000-000000000001",
   "@type": "sc:Dataset",
@@ -145,17 +138,17 @@
     "name": "rddc-sidecar",
     "softwareVersion": "0.1.0"
   },
-  "sidecarType": "deposit",
   "contributorId": "ta2-site-a",
+  "contributorContact": "data-steward@ta2-site-a.example.org",
   "sourceId": "src-ta2-01",
   "batchId": "synthea-bulk",
-  "interaction": "upsert",
+  "interaction": "add",
   "registerVersion": "2026-10-20",
   "sensitivity": {
     "directIdentifiersRemoved": false,
     "synthetic": true,
     "containsDates": true,
-    "containsZipCodes": true,
+    "containsSubStateGeography": true,
     "containsFreeText": true
   },
   "subjects": [
@@ -181,96 +174,6 @@
     }
   ],
   "distribution": [
-    {
-      "@id": "urn:uuid:13432832-108e-5881-ba0a-78c632713897",
-      "@type": "cr:FileObject",
-      "additionalType": "rddc:FhirNdjsonFile",
-      "name": "fhir/Condition.ndjson",
-      "contentUrl": "fhir/Condition.ndjson",
-      "contentSize": "10071 B",
-      "encodingFormat": "application/fhir+ndjson",
-      "sha256": "4fa7435651090205fd75f8ce8eb8208bb068ed43d2bc3acca3383219558b82c2",
-      "md5": "06ff1c03d7386caa10d9aa433db5759a",
-      "modality": "clinical_fhir",
-      "resourceType": "Condition",
-      "recordCount": 10
-    },
-    {
-      "@id": "urn:uuid:b408616c-f433-5ad4-b247-a9571e1eed7a",
-      "@type": "cr:FileObject",
-      "additionalType": "rddc:FhirNdjsonFile",
-      "name": "fhir/Encounter.ndjson",
-      "contentUrl": "fhir/Encounter.ndjson",
-      "contentSize": "15900 B",
-      "encodingFormat": "application/fhir+ndjson",
-      "sha256": "9a4816dd911d774c1d9b7f13c4d14d9046df10d05b0ec7f3384b67276faa5558",
-      "md5": "bd8f0ec8024d9eb6191649d82f9248da",
-      "modality": "clinical_fhir",
-      "resourceType": "Encounter",
-      "recordCount": 10
-    },
-    {
-      "@id": "urn:uuid:61d0936d-fc16-5290-b098-80468fdd02b8",
-      "@type": "cr:FileObject",
-      "additionalType": "rddc:FhirNdjsonFile",
-      "name": "fhir/Observation.ndjson.gz",
-      "contentUrl": "fhir/Observation.ndjson.gz",
-      "contentSize": "1791 B",
-      "encodingFormat": "application/fhir+ndjson",
-      "sha256": "c8f2d938784fefbe029a08e502bf60b51dc6d985b7c802146a2fb84a6561e627",
-      "md5": "71c8b919107c0194f505c8cc715e5d4b",
-      "compression": "gzip",
-      "modality": "clinical_fhir",
-      "resourceType": "Observation",
-      "recordCount": 20
-    },
-    {
-      "@id": "urn:uuid:b1206304-13f7-5c8a-afc2-624e24163dff",
-      "@type": "cr:FileObject",
-      "additionalType": "rddc:FhirNdjsonFile",
-      "name": "fhir/Patient.ndjson",
-      "contentUrl": "fhir/Patient.ndjson",
-      "contentSize": "16465 B",
-      "encodingFormat": "application/fhir+ndjson",
-      "sha256": "d4be3ecb7a5ed0f99fda93c26965c33e60975e759af016dda0bc7d6d4e8495e0",
-      "md5": "0d157763d96b2c8643d390b90ef44e29",
-      "modality": "clinical_fhir",
-      "resourceType": "Patient",
-      "subjectIds": [
-        "1ee88ee9-40ae-7fdf-1fef-b9ddab588072",
-        "61f44c35-9fc9-17b3-83a7-b92d3d784f3a",
-        "644c17a3-c64d-14b5-c20c-77ca33ca3571",
-        "c54c61ed-9f02-4ba7-4184-42cb8b2849f6",
-        "e5b3f440-be1a-4792-e16f-1068bca6b47f"
-      ],
-      "recordCount": 5
-    },
-    {
-      "@id": "urn:uuid:bb480bcc-5bd4-5f7c-8fb2-c3808ec6fadf",
-      "@type": "cr:FileObject",
-      "additionalType": "rddc:DocumentationFile",
-      "name": "fhir/export_status.json",
-      "contentUrl": "fhir/export_status.json",
-      "contentSize": "466 B",
-      "encodingFormat": "application/json",
-      "sha256": "f9913c6cbcbf5579a6124de185d55a7f7f148eba1b9502b514c3fef3da229d6e",
-      "md5": "b37a5b31aed6cd4164d02ca5f1ba3d83",
-      "modality": "clinical_fhir",
-      "about": [
-        {
-          "@id": "urn:uuid:b1206304-13f7-5c8a-afc2-624e24163dff"
-        },
-        {
-          "@id": "urn:uuid:b408616c-f433-5ad4-b247-a9571e1eed7a"
-        },
-        {
-          "@id": "urn:uuid:13432832-108e-5881-ba0a-78c632713897"
-        },
-        {
-          "@id": "urn:uuid:61d0936d-fc16-5290-b098-80468fdd02b8"
-        }
-      ]
-    },
     {
       "@id": "fhir_bulk_export",
       "@type": "cr:FileSet",
@@ -301,11 +204,101 @@
       ],
       "exportTime": "2026-10-28T21:39:38Z",
       "subjectCount": 5
+    },
+    {
+      "@id": "urn:uuid:13432832-108e-5881-ba0a-78c632713897",
+      "@type": "cr:FileObject",
+      "additionalType": "rddc:FhirNdjsonFile",
+      "name": "fhir/Condition.ndjson",
+      "contentUrl": "fhir/Condition.ndjson",
+      "contentSize": "10071 B",
+      "encodingFormat": "application/fhir+ndjson",
+      "md5": "06ff1c03d7386caa10d9aa433db5759a",
+      "sha256": "4fa7435651090205fd75f8ce8eb8208bb068ed43d2bc3acca3383219558b82c2",
+      "resourceType": "Condition",
+      "recordCount": 10
+    },
+    {
+      "@id": "urn:uuid:b408616c-f433-5ad4-b247-a9571e1eed7a",
+      "@type": "cr:FileObject",
+      "additionalType": "rddc:FhirNdjsonFile",
+      "name": "fhir/Encounter.ndjson",
+      "contentUrl": "fhir/Encounter.ndjson",
+      "contentSize": "15900 B",
+      "encodingFormat": "application/fhir+ndjson",
+      "md5": "bd8f0ec8024d9eb6191649d82f9248da",
+      "sha256": "9a4816dd911d774c1d9b7f13c4d14d9046df10d05b0ec7f3384b67276faa5558",
+      "resourceType": "Encounter",
+      "recordCount": 10
+    },
+    {
+      "@id": "urn:uuid:61d0936d-fc16-5290-b098-80468fdd02b8",
+      "@type": "cr:FileObject",
+      "additionalType": "rddc:FhirNdjsonFile",
+      "name": "fhir/Observation.ndjson.gz",
+      "contentUrl": "fhir/Observation.ndjson.gz",
+      "contentSize": "1791 B",
+      "encodingFormat": "application/fhir+ndjson",
+      "md5": "71c8b919107c0194f505c8cc715e5d4b",
+      "sha256": "c8f2d938784fefbe029a08e502bf60b51dc6d985b7c802146a2fb84a6561e627",
+      "compression": "gzip",
+      "resourceType": "Observation",
+      "recordCount": 20
+    },
+    {
+      "@id": "urn:uuid:b1206304-13f7-5c8a-afc2-624e24163dff",
+      "@type": "cr:FileObject",
+      "additionalType": "rddc:FhirNdjsonFile",
+      "name": "fhir/Patient.ndjson",
+      "contentUrl": "fhir/Patient.ndjson",
+      "contentSize": "16465 B",
+      "encodingFormat": "application/fhir+ndjson",
+      "md5": "0d157763d96b2c8643d390b90ef44e29",
+      "sha256": "d4be3ecb7a5ed0f99fda93c26965c33e60975e759af016dda0bc7d6d4e8495e0",
+      "resourceType": "Patient",
+      "subjectIds": [
+        "1ee88ee9-40ae-7fdf-1fef-b9ddab588072",
+        "61f44c35-9fc9-17b3-83a7-b92d3d784f3a",
+        "644c17a3-c64d-14b5-c20c-77ca33ca3571",
+        "c54c61ed-9f02-4ba7-4184-42cb8b2849f6",
+        "e5b3f440-be1a-4792-e16f-1068bca6b47f"
+      ],
+      "recordCount": 5
+    },
+    {
+      "@id": "urn:uuid:bb480bcc-5bd4-5f7c-8fb2-c3808ec6fadf",
+      "@type": "cr:FileObject",
+      "additionalType": "rddc:DocumentationFile",
+      "name": "fhir/export_status.json",
+      "contentUrl": "fhir/export_status.json",
+      "contentSize": "466 B",
+      "encodingFormat": "application/json",
+      "md5": "b37a5b31aed6cd4164d02ca5f1ba3d83",
+      "sha256": "f9913c6cbcbf5579a6124de185d55a7f7f148eba1b9502b514c3fef3da229d6e",
+      "about": [
+        {
+          "@id": "urn:uuid:b1206304-13f7-5c8a-afc2-624e24163dff"
+        },
+        {
+          "@id": "urn:uuid:b408616c-f433-5ad4-b247-a9571e1eed7a"
+        },
+        {
+          "@id": "urn:uuid:13432832-108e-5881-ba0a-78c632713897"
+        },
+        {
+          "@id": "urn:uuid:61d0936d-fc16-5290-b098-80468fdd02b8"
+        }
+      ]
     }
   ],
   "valueOrigins": [
     {
       "fieldPath": "/contributorId",
+      "origin": "declared",
+      "method": "source_descriptor"
+    },
+    {
+      "fieldPath": "/contributorContact",
       "origin": "declared",
       "method": "source_descriptor"
     },
@@ -330,7 +323,7 @@
       "method": "content"
     },
     {
-      "fieldPath": "/sensitivity/containsZipCodes",
+      "fieldPath": "/sensitivity/containsSubStateGeography",
       "origin": "detected",
       "method": "content"
     },

@@ -1,0 +1,101 @@
+//! The hand-written class table in `model.rs` against the vendored model:
+//! the concrete classes of `data.yaml` with their `modality`, `contains*` and
+//! `biometric` annotations, and the classes the sidecar schema accepts in
+//! `distribution`.
+
+use std::collections::BTreeSet;
+
+use rddc_sidecar_core::artifacts;
+use rddc_sidecar_core::model::{FileClass, Fixed, Flag, SetClass};
+use serde_yaml::Value;
+
+const DATA_YAML: &str = include_str!("../schema/data.yaml");
+
+fn annotation(class: &Value, key: &str) -> Option<String> {
+    let a = class.get("annotations")?.get(key)?;
+    let v = a.get("value").unwrap_or(a);
+    v.as_str().map(str::to_string).or_else(|| v.as_bool().map(|b| b.to_string()))
+}
+
+/// Concrete data file classes: those with a `modality` annotation.
+fn model_classes() -> Vec<(String, Value)> {
+    let doc: Value = serde_yaml::from_str(DATA_YAML).unwrap();
+    doc["classes"]
+        .as_mapping()
+        .unwrap()
+        .iter()
+        .filter(|(_, c)| !c.get("abstract").and_then(Value::as_bool).unwrap_or(false))
+        .filter(|(_, c)| annotation(c, "modality").is_some())
+        .map(|(k, c)| (k.as_str().unwrap().to_string(), c.clone()))
+        .collect()
+}
+
+#[test]
+fn file_classes_match_data_yaml() {
+    let model = model_classes();
+    let names: BTreeSet<&str> = model.iter().map(|(k, _)| k.as_str()).collect();
+    let tool: BTreeSet<&str> = FileClass::ALL.iter().map(|c| c.local_name()).collect();
+    assert_eq!(tool, names, "FileClass lists the concrete classes of data.yaml");
+    for (name, c) in &model {
+        let class = FileClass::parse(&format!("rddc:{name}")).unwrap();
+        assert_eq!(class.modality().as_str(), annotation(c, "modality").unwrap(), "{name} modality");
+        for f in Flag::ALL {
+            let expected = match annotation(c, f.as_str()).as_deref() {
+                Some("false") => Some(Fixed::False),
+                Some("always") => Some(Fixed::Always),
+                Some("n/a") => Some(Fixed::NotApplicable),
+                Some(other) => panic!("{name}: unknown {} value {other}", f.as_str()),
+                None if f == Flag::ContainsBiometricIdentifiers
+                    && annotation(c, "biometric").as_deref() == Some("true") =>
+                {
+                    Some(Fixed::Always)
+                }
+                None => None,
+            };
+            assert_eq!(class.fixed(f), expected, "{name} {}", f.as_str());
+        }
+    }
+}
+
+#[test]
+fn classes_match_the_distribution_schema() {
+    let schema = artifacts::sidecar_schema();
+    let items = &schema["properties"]["distribution"]["items"];
+    let accepted: BTreeSet<String> = items["anyOf"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|r| r["$ref"].as_str().unwrap().rsplit('/').next().unwrap().to_string())
+        .collect();
+    let tool: BTreeSet<String> = FileClass::ALL
+        .iter()
+        .map(|c| c.local_name().to_string())
+        .chain(SetClass::ALL.iter().map(|c| c.local_name().to_string()))
+        .collect();
+    assert_eq!(tool, accepted);
+}
+
+#[test]
+fn notes_only_sensitivity_matches_the_schema() {
+    let defs = &artifacts::sidecar_schema()["$defs"];
+    for c in FileClass::ALL {
+        let s = &defs[c.local_name()]["properties"]["sensitivity"]["anyOf"][0]["$ref"];
+        let fixed = s.as_str() == Some("#/$defs/FixedSensitivity");
+        assert_eq!(c.sensitivity_notes_only(), fixed, "{}", c.local_name());
+    }
+}
+
+#[test]
+fn generator_helpers_match_required_fields() {
+    let defs = &artifacts::sidecar_schema()["$defs"];
+    for c in FileClass::ALL {
+        let required: BTreeSet<&str> =
+            defs[c.local_name()]["required"].as_array().unwrap().iter().filter_map(|v| v.as_str()).collect();
+        let name = c.local_name();
+        assert_eq!(required.contains("referenceGenome"), c.requires_reference_genome(), "{name} referenceGenome");
+        assert_eq!(required.contains("sequencingPlatform"), c.is_genomics(), "{name} sequencingPlatform");
+        if c.is_genomics() || c.is_imaging() {
+            assert!(required.contains("measurementTechnique"), "{name} measurementTechnique");
+        }
+    }
+}

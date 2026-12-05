@@ -72,7 +72,7 @@ pub fn summary(s: &Summary) -> String {
     let mut o = String::new();
     let _ = writeln!(o, "{}  {}", s.name, s.id);
     let _ = writeln!(o, "url          {}", s.url);
-    let _ = writeln!(o, "interaction  {} ({})", s.interaction, s.sidecar_type);
+    let _ = writeln!(o, "interaction  {}", s.interaction);
     let _ = writeln!(o, "files        {} ({} bytes)", s.files, s.bytes);
     for (k, v) in &s.by_class {
         let _ = writeln!(o, "  {k:<22} {v}");
@@ -94,12 +94,12 @@ pub fn summary(s: &Summary) -> String {
     let flag = |v: Option<bool>| v.map_or("unknown (read as true)".to_string(), |b| b.to_string());
     let sens = &s.sensitivity;
     let _ = writeln!(o, "sensitivity");
-    let _ = writeln!(o, "  directIdentifiersRemoved {}", sens.direct_identifiers_removed);
-    let _ = writeln!(o, "  synthetic                {}", sens.synthetic.unwrap_or(false));
-    let _ = writeln!(o, "  containsDates            {}", flag(sens.contains_dates));
-    let _ = writeln!(o, "  containsZipCodes         {}", flag(sens.contains_zip_codes));
-    let _ = writeln!(o, "  containsFreeText         {}", flag(sens.contains_free_text));
-    let _ = writeln!(o, "  containsBiometricIds     {}", flag(sens.contains_biometric_identifiers));
+    let _ = writeln!(o, "  directIdentifiersRemoved  {}", sens.direct_identifiers_removed);
+    let _ = writeln!(o, "  synthetic                 {}", sens.synthetic.unwrap_or(false));
+    let _ = writeln!(o, "  containsDates             {}", flag(sens.contains_dates));
+    let _ = writeln!(o, "  containsSubStateGeography {}", flag(sens.contains_sub_state_geography));
+    let _ = writeln!(o, "  containsFreeText          {}", flag(sens.contains_free_text));
+    let _ = writeln!(o, "  containsBiometricIds      {}", flag(sens.contains_biometric_identifiers));
     let _ = writeln!(o, "  per-file overrides       {}", s.file_overrides);
     let _ = writeln!(o, "unconfirmed inferred values {}", s.unconfirmed_inferred);
     o

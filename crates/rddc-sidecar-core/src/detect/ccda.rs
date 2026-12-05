@@ -7,7 +7,7 @@ use quick_xml::name::ResolveResult;
 use quick_xml::{NsReader, XmlVersion};
 
 use super::Detection;
-use crate::model::{FileClass, Flag, IdSystem, Modality};
+use crate::model::{FileClass, Flag, IdSystem};
 
 const CDA_NS: &str = "urn:hl7-org:v3";
 /// US Realm Header template; extension 2015-08-01 is C-CDA R2.1.
@@ -75,7 +75,7 @@ pub(super) fn detect(r: &mut dyn BufRead) -> io::Result<Detection> {
     if is_cda != Some(true) {
         return Ok(Detection::generic("application/xml"));
     }
-    let mut det = Detection::new(FileClass::CcdaDocumentFile, "application/xml", Modality::ClinicalCcda);
+    let mut det = Detection::new(FileClass::CcdaDocumentFile, "application/xml");
     det.ccda_release = templates.iter().find(|(r, _)| r == US_REALM_HEADER).map(|(_, e)| match e.as_deref() {
         Some("2015-08-01") => "2.1".to_string(),
         Some(other) => other.to_string(),
@@ -90,7 +90,7 @@ pub(super) fn detect(r: &mut dyn BufRead) -> io::Result<Detection> {
     det.flags.insert(Flag::ContainsDates);
     det.flags.insert(Flag::ContainsFreeText);
     if zip {
-        det.flags.insert(Flag::ContainsZipCodes);
+        det.flags.insert(Flag::ContainsSubStateGeography);
     }
     Ok(det)
 }
@@ -141,7 +141,7 @@ mod tests {
             d.subjects,
             vec![(IdSystem::CcdaRecordTarget, Some("urn:oid:2.16.840.1.113883.19.5".into()), "P0001".into())]
         );
-        assert!(d.flags.contains(&Flag::ContainsZipCodes));
+        assert!(d.flags.contains(&Flag::ContainsSubStateGeography));
     }
 
     #[test]

@@ -34,7 +34,6 @@ pub struct ValidateOptions {
     /// The batch directory; `None` runs document-level stages only.
     pub data_dir: Option<PathBuf>,
     pub descriptor: Option<SourceDescriptor>,
-    pub previous: Option<Sidecar>,
     pub checksums: bool,
     pub exclude: Vec<String>,
     /// Keys left out of reconciliation besides the defaults (a sidecar with
@@ -50,7 +49,6 @@ impl Default for ValidateOptions {
         ValidateOptions {
             data_dir: None,
             descriptor: None,
-            previous: None,
             checksums: true,
             exclude: Vec::new(),
             skip_keys: Vec::new(),
@@ -204,16 +202,7 @@ fn conforms_to(ctx: &Ctx, out: &mut Vec<Finding>) {
     let ct = &ctx.sc.conforms_to;
     let rddc: Vec<&str> = ct.iter().filter_map(|c| c.strip_prefix(artifacts::RDDC_SIDECAR_URI_PREFIX)).collect();
     if !ct.iter().any(|c| c == artifacts::CROISSANT_URI) || rddc.is_empty() {
-        out.push(Finding::new(
-            E,
-            "schema.conforms_to",
-            "/conformsTo",
-            format!(
-                "conformsTo must contain {} and {}<version>",
-                artifacts::CROISSANT_URI,
-                artifacts::RDDC_SIDECAR_URI_PREFIX
-            ),
-        ));
+        out.push(Finding::new(E, "schema.conforms_to", "/conformsTo", schema::conforms_to_message()));
     }
     for v in rddc {
         if !artifacts::version_supported(v) {
@@ -304,33 +293,11 @@ fn reconcile(ctx: &Ctx, store: &dyn BatchStore, out: &mut Vec<Finding>) {
             );
         }
     }
-    // In a correction, unchanged files of the superseded batch may remain in
-    // the directory; they are not part of the correction.
-    let carried: HashMap<&str, u64> = match (&sc.supersedes, &ctx.opts.previous) {
-        (Some(_), Some(p)) => p.files().filter_map(|(_, f)| Some((f.content_url.as_str(), f.size_bytes()?))).collect(),
-        _ => HashMap::new(),
-    };
-    let mut carried_over = 0;
-    for o in &objs {
-        if listed.contains(o.key.as_str()) {
-            continue;
-        }
-        if carried.get(o.key.as_str()) == Some(&o.size) {
-            carried_over += 1;
-            continue;
-        }
+    for o in objs.iter().filter(|o| !listed.contains(o.key.as_str())) {
         out.push(
             Finding::new(E, "reconciliation.unlisted_object", "/distribution", "file in the directory is not listed")
                 .file(&o.key),
         );
-    }
-    if carried_over > 0 {
-        out.push(Finding::new(
-            I,
-            "reconciliation.carried_over",
-            "/distribution",
-            format!("{carried_over} unchanged files of the superseded batch are in the directory and not part of this correction"),
-        ));
     }
     if !ctx.opts.checksums && ctx.opts.report_skipped_checksums {
         out.push(Finding::new(I, "integrity.skipped", "/distribution", "checksums were not verified (--no-checksums)"));
@@ -360,7 +327,11 @@ fn check_content(ctx: &Ctx, store: &dyn BatchStore, i: usize, f: &FileObject, o:
         let raw = store.open(url).map_err(|e| io::Error::other(e.to_string()))?;
         let (mut opened, handle) = content::open(raw, ctx.opts.checksums)?;
         let magic = opened.compression;
-        let intrinsic = f.encoding_format == media::BAM || f.additional_type == FileClass::IndexFile;
+        // BAM, CRAM and index files compress themselves: no `compression`.
+        let intrinsic = matches!(
+            f.additional_type,
+            FileClass::BamFile | FileClass::UnalignedBamFile | FileClass::CramFile | FileClass::IndexFile
+        );
         if f.compression != magic && !(intrinsic && f.compression.is_none()) {
             push(
                 &mut out,
@@ -374,10 +345,10 @@ fn check_content(ctx: &Ctx, store: &dyn BatchStore, i: usize, f: &FileObject, o:
         if ctx.opts.checksums {
             opened.finish()?;
             if let Some(d) = handle.finish() {
-                if d.sha256 != f.sha256 {
+                if f.sha256.as_ref().is_some_and(|s| *s != d.sha256) {
                     push(&mut out, E, "integrity.checksum_mismatch", "sha256", "sha256 does not match the file".into());
                 }
-                if f.md5.as_ref().is_some_and(|m| *m != d.md5) {
+                if f.md5 != d.md5 {
                     push(&mut out, E, "integrity.checksum_mismatch", "md5", "md5 does not match the file".into());
                 }
             }
@@ -488,24 +459,28 @@ fn content_rules(
                 }
             }
         }
-        FileClass::VariantFile => {
+        // VCF only: BCF and MAF variant files are not checked.
+        FileClass::GermlineVariantFile | FileClass::SomaticVariantFile if f.encoding_format == media::TEXT => {
             if !head(r)?.starts_with(b"##fileformat=VCF") {
                 mismatch(out, "VCF");
             }
         }
-        FileClass::AlignmentFile => {
-            let h = head(r)?;
-            let ok = if f.encoding_format == media::CRAM { h.starts_with(b"CRAM") } else { h.starts_with(b"BAM\x01") };
-            if !ok {
-                mismatch(out, "BAM or CRAM");
+        FileClass::BamFile | FileClass::UnalignedBamFile => {
+            if !head(r)?.starts_with(b"BAM\x01") {
+                mismatch(out, "BAM");
             }
         }
-        FileClass::SequenceReadsFile => {
+        FileClass::CramFile => {
+            if !head(r)?.starts_with(b"CRAM") {
+                mismatch(out, "CRAM");
+            }
+        }
+        FileClass::FastqFile => {
             if !head(r)?.starts_with(b"@") {
                 mismatch(out, "FASTQ");
             }
         }
-        FileClass::ImagingFile if f.encoding_format == "application/dicom" => {
+        FileClass::DicomImageFile => {
             let h = head(r)?;
             if h.len() < 132 || &h[128..132] != b"DICM" {
                 mismatch(out, "DICOM");
@@ -562,49 +537,6 @@ fn references(ctx: &Ctx, out: &mut Vec<Finding>) {
             )),
         };
     let is_file = |n: Node| matches!(n, Node::File(_));
-    let prev_files: Option<HashSet<&str>> =
-        ctx.opts.previous.as_ref().map(|p| p.files().map(|(_, f)| f.id.as_str()).collect());
-    let external = |_id: &str, path: String, what: &str, out: &mut Vec<Finding>, prev_ok: bool| match &prev_files {
-        Some(_) if prev_ok => {}
-        Some(_) => out.push(Finding::new(
-            E,
-            "references.external_unresolved",
-            path,
-            format!("{what} is not in the previous sidecar"),
-        )),
-        None => out.push(Finding::new(
-            I,
-            "references.external_unresolved",
-            path,
-            format!("{what} refers to another sidecar; checked at receipt (or pass --previous)"),
-        )),
-    };
-    let in_prev = |id: &str| prev_files.as_ref().is_some_and(|p| p.contains(id));
-    let prev_id = ctx.opts.previous.as_ref().map(|p| p.id.as_str());
-
-    // Sidecar-level references.
-    if let Some(s) = &sc.supersedes {
-        if *s == sc.id {
-            out.push(Finding::new(E, "references.self", "/supersedes", "the sidecar supersedes itself"));
-        } else {
-            external(s, "/supersedes".into(), "supersedes", out, prev_id == Some(s.as_str()));
-        }
-    }
-    for (k, r) in sc.retired_files.iter().flatten().enumerate() {
-        external(r, format!("/retiredFiles/{k}"), "retired file", out, in_prev(r));
-    }
-    for (k, r) in sc.was_derived_from.iter().flatten().enumerate() {
-        if r.id == sc.id {
-            out.push(Finding::new(
-                E,
-                "references.self",
-                format!("/wasDerivedFrom/{k}"),
-                "the sidecar derives from itself",
-            ));
-        } else {
-            external(&r.id, format!("/wasDerivedFrom/{k}"), "input sidecar", out, prev_id == Some(r.id.as_str()));
-        }
-    }
 
     let urls: Vec<(usize, &str)> = sc.files().map(|(i, f)| (i, f.content_url.as_str())).collect();
     for (i, d) in sc.distribution.iter().enumerate() {
@@ -625,16 +557,6 @@ fn references(ctx: &Ctx, out: &mut Vec<Finding>) {
                 if let Some(x) = &f.paired_with {
                     resolve(&x.id, &is_file, ptr(i, "pairedWith"), "a file", out);
                 }
-                if let Some(s) = &f.supersedes {
-                    if *s == f.id {
-                        out.push(
-                            Finding::new(E, "references.self", ptr(i, "supersedes"), "the file supersedes itself")
-                                .file(&f.content_url),
-                        );
-                    } else {
-                        external(s, ptr(i, "supersedes"), "superseded file", out, in_prev(s));
-                    }
-                }
                 for (k, w) in f.was_derived_from.iter().flatten().enumerate() {
                     let path = ptr(i, &format!("wasDerivedFrom/{k}"));
                     if w.id == f.id {
@@ -642,8 +564,8 @@ fn references(ctx: &Ctx, out: &mut Vec<Finding>) {
                             Finding::new(E, "references.self", path, "the file derives from itself")
                                 .file(&f.content_url),
                         );
-                    } else if !matches!(ctx.nodes.get(w.id.as_str()), Some(Node::File(_))) {
-                        external(&w.id, path, "input file", out, in_prev(&w.id));
+                    } else {
+                        resolve(&w.id, &is_file, path, "a file", out);
                     }
                 }
             }
@@ -754,27 +676,28 @@ fn subjects(ctx: &Ctx, out: &mut Vec<Finding>) {
                 "subject ID looks like a name",
             ));
         }
-        if sc.interaction == Interaction::Consent && s.consent_ref.is_none() {
+        if sc.interaction() == Interaction::Consent && s.consent_ref.is_none() {
             out.push(Finding::new(E, "subjects.consent_ref_missing", path, "consent rows need a consentRef"));
         }
     }
-    let notice = matches!(sc.interaction, Interaction::Withdraw | Interaction::Restrict | Interaction::Consent);
-    if notice && sc.subjects.is_empty() {
-        out.push(Finding::new(
-            E,
-            "subjects.required_for_notice",
-            "/subjects",
-            format!("a {} batch needs subjects", sc.interaction),
-        ));
+    // Only an add batch of metadata files alone may have an empty table.
+    let metadata_only =
+        sc.interaction() == Interaction::Add && sc.files().all(|(_, f)| f.modality() == Modality::Metadata);
+    if sc.subjects.is_empty() && !metadata_only {
+        let msg = match sc.interaction() {
+            Interaction::Add => "an add batch with files other than modality metadata needs subjects".to_string(),
+            other => format!("a {other} batch needs subjects"),
+        };
+        out.push(Finding::new(E, "subjects.empty_table", "/subjects", msg));
     }
-    if matches!(sc.interaction, Interaction::Withdraw | Interaction::Restrict) {
+    if matches!(sc.interaction(), Interaction::Withdraw | Interaction::Restrict) {
         for (i, f) in sc.files() {
             out.push(
                 Finding::new(
                     E,
                     "subjects.files_in_notice",
                     ptr(i, "@id"),
-                    format!("a {} batch lists no data files", sc.interaction),
+                    format!("a {} batch lists no data files", sc.interaction()),
                 )
                 .file(&f.content_url),
             );
@@ -841,8 +764,9 @@ fn sensitivity(ctx: &Ctx, out: &mut Vec<Finding>) {
                 .file(&f.content_url),
             );
         }
+        // The class fixes free text, so only the batch value can contradict it.
         if f.additional_type == FileClass::ClinicalDocumentFile
-            && f.effective_flag(&sc.sensitivity, Flag::ContainsFreeText) == Some(false)
+            && sc.sensitivity.flag(Flag::ContainsFreeText) == Some(false)
         {
             out.push(
                 Finding::new(
@@ -854,8 +778,11 @@ fn sensitivity(ctx: &Ctx, out: &mut Vec<Finding>) {
                 .file(&f.content_url),
             );
         }
-        if matches!(f.additional_type, FileClass::ImagingFile | FileClass::MediaFile)
-            && f.effective_flag(&sc.sensitivity, Flag::ContainsBiometricIdentifiers).is_none()
+        // FacialImagingFile fixes the flag; other images and recordings declare it.
+        if matches!(
+            f.additional_type,
+            FileClass::DicomImageFile | FileClass::ImageFile | FileClass::AudioFile | FileClass::VideoFile
+        ) && f.effective_flag(&sc.sensitivity, Flag::ContainsBiometricIdentifiers).is_none()
         {
             out.push(
                 Finding::new(
@@ -874,7 +801,8 @@ fn allowed_members(class: SetClass) -> Option<&'static [FileClass]> {
     use FileClass::*;
     Some(match class {
         SetClass::FhirBulkExport => &[FhirNdjsonFile, DocumentationFile],
-        SetClass::FhirBundleCollection => &[FhirBundleFile, FhirResourceFile, DocumentationFile],
+        SetClass::FhirBundleCollection => &[FhirBundleFile, DocumentationFile],
+        SetClass::FhirResourceCollection => &[FhirResourceFile, DocumentationFile],
         SetClass::OmopCdmInstance => &[OmopTableFile, DocumentationFile],
         SetClass::CcdaDocumentSet => &[CcdaDocumentFile, DocumentationFile],
         SetClass::TabularDataset => &[TabularFile, DocumentationFile],
@@ -947,19 +875,6 @@ fn conformance(ctx: &Ctx, out: &mut Vec<Finding>) {
         }
     }
     for (i, f) in sc.files() {
-        if f.additional_type == FileClass::OmopTableFile
-            && f.cdm_table.as_deref().is_some_and(|t| omop_cdm::table_columns(t).is_none())
-        {
-            out.push(
-                Finding::new(
-                    W,
-                    "conformance.omop_unknown_table",
-                    ptr(i, "cdmTable"),
-                    "cdmTable is not a CDM 5.4 table",
-                )
-                .file(&f.content_url),
-            );
-        }
         let standard = matches!(
             f.additional_type,
             FileClass::FhirBundleFile
@@ -975,17 +890,6 @@ fn conformance(ctx: &Ctx, out: &mut Vec<Finding>) {
                     "conformance.unassigned",
                     ptr(i, "@id"),
                     "FHIR, OMOP or C-CDA file belongs to no file set",
-                )
-                .file(&f.content_url),
-            );
-        }
-        if sc.sidecar_type == SidecarType::Derived && (f.was_derived_from.is_none() || f.was_generated_by.is_none()) {
-            out.push(
-                Finding::new(
-                    E,
-                    "derived.provenance",
-                    ptr(i, "@id"),
-                    "a derived data file needs wasDerivedFrom and wasGeneratedBy",
                 )
                 .file(&f.content_url),
             );
@@ -1044,23 +948,26 @@ fn register(ctx: &Ctx, out: &mut Vec<Finding>) {
     if sc.source_id != d.source_id {
         mismatch("/sourceId", "sourceId");
     }
-    // Derived sidecars are written to the platform's buckets, not the deposit bucket.
-    if sc.sidecar_type == SidecarType::Deposit {
-        let bucket = sc.url.strip_prefix("s3://").and_then(|r| r.split('/').next()).unwrap_or("");
-        if bucket != d.bucket {
-            mismatch("/url", "the bucket in url");
-        } else if sc.url != d.url_for(&sc.batch_id) {
-            mismatch("/url", "the batch prefix in url (prefixPattern)");
-        }
+    let bucket = sc.url.strip_prefix("s3://").and_then(|r| r.split('/').next()).unwrap_or("");
+    if bucket != d.bucket {
+        mismatch("/url", "the bucket in url");
+    } else if sc.url != d.url_for(&sc.batch_id) {
+        mismatch("/url", "the batch prefix in url (prefixPattern)");
     }
-    for (i, f) in sc.files() {
-        if !d.modalities.contains(&f.modality) {
+    // Documentation (modality metadata) accompanies registered data and is
+    // not registered itself.
+    for (i, f) in sc.files().filter(|(_, f)| f.modality() != Modality::Metadata) {
+        if !d.modalities.contains(&f.modality()) {
             out.push(
                 Finding::new(
                     E,
                     "register.modality",
-                    ptr(i, "modality"),
-                    format!("modality {} is not registered for the source", f.modality),
+                    ptr(i, "additionalType"),
+                    format!(
+                        "modality {} ({}) is not registered for the source",
+                        f.modality(),
+                        f.additional_type.local_name()
+                    ),
                 )
                 .file(&f.content_url),
             );

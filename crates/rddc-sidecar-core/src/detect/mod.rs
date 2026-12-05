@@ -11,7 +11,9 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::io::{self, BufRead, Cursor, Read};
 
 use crate::content::{self, Digests, HEAD_BYTES};
-use crate::model::{BundleType, Compression, FileClass, Flag, IdSystem, Modality, Origin};
+use crate::model::{
+    BundleType, Compression, FileClass, Flag, IdSystem, ImagingTechnique, Origin, ReferenceGenome, SequencingPlatform,
+};
 
 pub(crate) use ccda::is_clinical_document;
 pub use fhir::BulkManifest;
@@ -20,15 +22,14 @@ pub(crate) use genomics::{index_targets, mate_name};
 pub(crate) use tabular::{delimiter_for, header_with_values};
 pub use tabular::{singular, ColumnSample};
 
-/// Media types without an IANA registration (spec 5.2). Change only together
-/// with the model.
+/// Media types the model fixes for formats without an IANA registration.
+/// Change only together with the model.
 pub mod media {
-    pub const FASTQ: &str = "text/x-fastq";
-    pub const BAM: &str = "application/x-bam";
-    pub const CRAM: &str = "application/x-cram";
-    pub const VCF: &str = "text/x-vcf";
-    pub const JSONL: &str = "application/jsonl";
+    /// FASTQ and VCF (`FastqFile`, `GermlineVariantFile`, `SomaticVariantFile`).
+    pub const TEXT: &str = "text/plain";
+    pub const JSONL: &str = "application/jsonlines";
     pub const PARQUET: &str = "application/vnd.apache.parquet";
+    /// BAM, CRAM, BCF and index files.
     pub const OCTET: &str = "application/octet-stream";
 }
 
@@ -69,7 +70,6 @@ pub struct OriginNote {
 pub struct Detection {
     pub class: FileClass,
     pub encoding_format: String,
-    pub modality: Modality,
     pub compression: Option<Compression>,
     /// The format compresses itself (BAM, tabix): gzip magic without `compression`.
     pub intrinsic_compression: bool,
@@ -82,7 +82,12 @@ pub struct Detection {
     pub template_ids: Option<Vec<String>>,
     pub ccda_release: Option<String>,
     pub table_name: Option<String>,
-    pub reference_genome: Option<String>,
+    pub reference_genome: Option<ReferenceGenome>,
+    /// A `GenomicsAssay` or `ImagingTechnique` value.
+    pub measurement_technique: Option<String>,
+    pub sequencing_platform: Option<SequencingPlatform>,
+    /// The instrument model.
+    pub platform: Option<String>,
     pub record_count: Option<u64>,
     pub us_core: bool,
     pub bulk_manifest: Option<BulkManifest>,
@@ -99,11 +104,10 @@ pub struct Detection {
 }
 
 impl Detection {
-    fn new(class: FileClass, encoding_format: &str, modality: Modality) -> Self {
+    fn new(class: FileClass, encoding_format: &str) -> Self {
         Detection {
             class,
             encoding_format: encoding_format.to_string(),
-            modality,
             compression: None,
             intrinsic_compression: false,
             digests: None,
@@ -116,6 +120,9 @@ impl Detection {
             ccda_release: None,
             table_name: None,
             reference_genome: None,
+            measurement_technique: None,
+            sequencing_platform: None,
+            platform: None,
             record_count: None,
             us_core: false,
             bulk_manifest: None,
@@ -130,7 +137,7 @@ impl Detection {
     }
 
     fn generic(encoding_format: &str) -> Self {
-        Detection::new(FileClass::GenericFile, encoding_format, Modality::Other)
+        Detection::new(FileClass::GenericFile, encoding_format)
     }
 
     pub(crate) fn origin(&mut self, field: &str, origin: Origin, method: &str, confidence: Option<f64>) {
@@ -298,6 +305,32 @@ pub(crate) fn is_dictionary_name(name: &str) -> bool {
     l.contains("dictionary") || l.contains("codebook") || l.starts_with("readme")
 }
 
+/// The imaging technique from the DICOM Modality attribute (0008,0060) in
+/// the head, explicit or implicit VR little endian.
+fn dicom_technique(head: &[u8]) -> Option<ImagingTechnique> {
+    let tag = b"\x08\x00\x60\x00";
+    let at = head.windows(4).position(|w| w == tag)? + 4;
+    let rest = &head[at..];
+    let value = if rest.get(..2) == Some(b"CS") {
+        let len = u16::from_le_bytes([*rest.get(2)?, *rest.get(3)?]) as usize;
+        rest.get(4..4 + len)?
+    } else {
+        let len = u32::from_le_bytes(rest.get(..4)?.try_into().ok()?) as usize;
+        rest.get(4..4 + len.min(16))?
+    };
+    let code = std::str::from_utf8(value).ok()?.trim_matches([' ', '\0']);
+    Some(match code {
+        "CT" => ImagingTechnique::Ct,
+        "MR" => ImagingTechnique::Mri,
+        "US" => ImagingTechnique::Ultrasound,
+        "PT" => ImagingTechnique::Pet,
+        "CR" | "DX" | "MG" | "RF" | "XA" | "IO" | "PX" | "RG" => ImagingTechnique::XRay,
+        "SM" => ImagingTechnique::Microscopy,
+        "XC" | "ES" | "OP" | "GM" => ImagingTechnique::Photography,
+        _ => return None,
+    })
+}
+
 /// Detect one object. `raw` yields the stored bytes.
 pub fn detect(key: &str, raw: Box<dyn Read + Send + '_>, opts: &DetectOptions) -> io::Result<Detection> {
     let (mut opened, handle) = content::open(raw, opts.hash)?;
@@ -317,16 +350,23 @@ fn detect_content(key: &str, head: &[u8], full: &mut dyn BufRead, opts: &DetectO
     let (_, name, stem, _) = split_key(key);
     let kind = sniff(key, head);
     let det = match kind {
-        Kind::Dicom => Detection::new(FileClass::ImagingFile, "application/dicom", Modality::Imaging),
-        Kind::Image(t) => Detection::new(FileClass::ImagingFile, t, Modality::Imaging),
-        Kind::Video(t) => Detection::new(FileClass::MediaFile, t, Modality::Video),
-        Kind::Audio(t) => Detection::new(FileClass::MediaFile, t, Modality::Audio),
+        Kind::Dicom => {
+            let mut d = Detection::new(FileClass::DicomImageFile, "application/dicom");
+            if let Some(t) = dicom_technique(head) {
+                d.measurement_technique = Some(t.as_str().into());
+                d.origin("/measurementTechnique", Origin::Detected, "dicom.modality", None);
+            }
+            d
+        }
+        Kind::Image(t) => Detection::new(FileClass::ImageFile, t),
+        Kind::Video(t) => Detection::new(FileClass::VideoFile, t),
+        Kind::Audio(t) => Detection::new(FileClass::AudioFile, t),
         Kind::Pdf | Kind::Rtf => {
             let t = if kind == Kind::Pdf { "application/pdf" } else { "application/rtf" };
             let mut d = if is_dictionary_name(name) {
-                Detection::new(FileClass::DocumentationFile, t, Modality::Metadata)
+                Detection::new(FileClass::DocumentationFile, t)
             } else {
-                Detection::new(FileClass::ClinicalDocumentFile, t, Modality::ClinicalText)
+                Detection::new(FileClass::ClinicalDocumentFile, t)
             };
             if d.class == FileClass::ClinicalDocumentFile {
                 d.flags.insert(Flag::ContainsFreeText);
@@ -344,7 +384,7 @@ fn detect_content(key: &str, head: &[u8], full: &mut dyn BufRead, opts: &DetectO
         Kind::Vcf => genomics::vcf(full)?,
         Kind::Fastq => genomics::fastq(full)?,
         Kind::Index => {
-            let mut d = Detection::new(FileClass::IndexFile, media::OCTET, Modality::Genomics);
+            let mut d = Detection::new(FileClass::IndexFile, media::OCTET);
             d.intrinsic_compression = true;
             d
         }
@@ -354,9 +394,9 @@ fn detect_content(key: &str, head: &[u8], full: &mut dyn BufRead, opts: &DetectO
         Kind::Delimited(delim) => tabular::detect(name, stem, delim, full, opts)?,
         Kind::Text => {
             if is_dictionary_name(name) {
-                Detection::new(FileClass::DocumentationFile, "text/plain", Modality::Metadata)
+                Detection::new(FileClass::DocumentationFile, "text/plain")
             } else {
-                let mut d = Detection::new(FileClass::ClinicalDocumentFile, "text/plain", Modality::ClinicalText);
+                let mut d = Detection::new(FileClass::ClinicalDocumentFile, "text/plain");
                 d.flags.insert(Flag::ContainsFreeText);
                 d
             }
@@ -405,6 +445,20 @@ mod tests {
         let d = run("notes/n1.txt", b"Patient seen today.\n");
         assert_eq!(d.class, FileClass::ClinicalDocumentFile);
         assert!(d.flags.contains(&Flag::ContainsFreeText));
+    }
+
+    #[test]
+    fn dicom_modality_sets_the_technique() {
+        // Preamble, DICM, then (0008,0060) CS "CT" in explicit VR little endian.
+        let mut data = vec![0u8; 128];
+        data.extend(b"DICM");
+        data.extend([0x08, 0x00, 0x60, 0x00, b'C', b'S', 2, 0, b'C', b'T']);
+        let d = run("img/1.dcm", &data);
+        assert_eq!(d.class, FileClass::DicomImageFile);
+        assert_eq!(d.measurement_technique.as_deref(), Some("ct"));
+        let png = run("img/p.png", b"\x89PNG\r\n\x1a\n0000");
+        assert_eq!(png.class, FileClass::ImageFile);
+        assert_eq!(png.measurement_technique, None);
     }
 
     #[test]

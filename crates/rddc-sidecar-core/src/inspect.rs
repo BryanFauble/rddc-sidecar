@@ -22,7 +22,6 @@ pub struct Summary {
     pub name: String,
     pub url: String,
     pub interaction: Interaction,
-    pub sidecar_type: SidecarType,
     pub files: usize,
     pub bytes: u64,
     pub by_class: BTreeMap<&'static str, usize>,
@@ -43,7 +42,7 @@ pub fn summarize(sc: &Sidecar) -> Summary {
     let mut overrides = 0;
     for (_, f) in sc.files() {
         *by_class.entry(f.additional_type.local_name()).or_insert(0) += 1;
-        *by_modality.entry(f.modality.as_str()).or_insert(0) += 1;
+        *by_modality.entry(f.modality().as_str()).or_insert(0) += 1;
         bytes += f.size_bytes().unwrap_or(0);
         overrides += usize::from(f.sensitivity.as_ref().is_some_and(|s| !s.is_empty()));
     }
@@ -58,8 +57,7 @@ pub fn summarize(sc: &Sidecar) -> Summary {
         id: sc.id.clone(),
         name: sc.name.clone(),
         url: sc.url.clone(),
-        interaction: sc.interaction,
-        sidecar_type: sc.sidecar_type,
+        interaction: sc.interaction(),
         files: sc.files().count(),
         bytes,
         by_class,

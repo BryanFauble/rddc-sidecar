@@ -5,7 +5,7 @@ use std::io::{self, BufRead};
 
 use super::{DetectOptions, Detection};
 use crate::identifiers;
-use crate::model::{FileClass, Flag, IdSystem, Modality, Origin};
+use crate::model::{FileClass, Flag, IdSystem, Origin};
 use crate::omop_cdm;
 
 /// Values kept from the head of a child column for join inference.
@@ -170,7 +170,7 @@ pub(super) fn detect(
 
     let mut det;
     if let Some(m) = &omop {
-        det = Detection::new(FileClass::OmopTableFile, format, Modality::ClinicalOmop);
+        det = Detection::new(FileClass::OmopTableFile, format);
         det.cdm_table = Some(m.table.to_string());
         det.cdm_version_hint = m.version_hint;
         if !m.name_matched {
@@ -186,9 +186,9 @@ pub(super) fn detect(
         det.cdm_source_row = first_row;
         det.flags.insert(Flag::ContainsDates);
     } else if dictionary {
-        det = Detection::new(FileClass::DocumentationFile, format, Modality::Metadata);
+        det = Detection::new(FileClass::DocumentationFile, format);
     } else {
-        det = Detection::new(FileClass::TabularFile, format, Modality::ClinicalTabular);
+        det = Detection::new(FileClass::TabularFile, format);
         det.table_name = Some(stem.to_string());
         det.origin("/tableName", Origin::Detected, "file_stem", Some(0.9));
     }
@@ -201,7 +201,7 @@ pub(super) fn detect(
             det.identifier_columns.push((h.clone(), kind));
         }
         if identifiers::is_zip_column(h) {
-            det.flags.insert(Flag::ContainsZipCodes);
+            det.flags.insert(Flag::ContainsSubStateGeography);
         }
         if identifiers::is_date_column(h) {
             det.flags.insert(Flag::ContainsDates);
@@ -281,7 +281,7 @@ mod tests {
         assert_eq!(d.class, FileClass::TabularFile);
         let cols: Vec<&str> = d.identifier_columns.iter().map(|(c, _)| c.as_str()).collect();
         assert_eq!(cols, vec!["FIRST"]);
-        assert!(d.flags.contains(&Flag::ContainsZipCodes));
+        assert!(d.flags.contains(&Flag::ContainsSubStateGeography));
     }
 
     #[test]

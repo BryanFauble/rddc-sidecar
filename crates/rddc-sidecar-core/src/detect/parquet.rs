@@ -6,7 +6,7 @@ use std::collections::VecDeque;
 use std::io::{self, BufRead};
 
 use super::{media, DetectOptions, Detection};
-use crate::model::{FileClass, Modality, Origin};
+use crate::model::{FileClass, Origin};
 use crate::omop_cdm;
 
 /// Largest footer read.
@@ -18,7 +18,7 @@ pub(super) fn detect(stem: &str, r: &mut dyn BufRead, _opts: &DetectOptions) -> 
     let columns = meta.as_ref().map(|m| m.columns.clone()).unwrap_or_default();
     let mut det = match omop_cdm::match_table(&columns, stem) {
         Some(m) => {
-            let mut d = Detection::new(FileClass::OmopTableFile, media::PARQUET, Modality::ClinicalOmop);
+            let mut d = Detection::new(FileClass::OmopTableFile, media::PARQUET);
             d.cdm_table = Some(m.table.to_string());
             d.cdm_version_hint = m.version_hint;
             if !m.name_matched {
@@ -27,7 +27,7 @@ pub(super) fn detect(stem: &str, r: &mut dyn BufRead, _opts: &DetectOptions) -> 
             d
         }
         None => {
-            let mut d = Detection::new(FileClass::TabularFile, media::PARQUET, Modality::ClinicalTabular);
+            let mut d = Detection::new(FileClass::TabularFile, media::PARQUET);
             d.table_name = Some(stem.to_string());
             d.origin("/tableName", Origin::Detected, "file_stem", Some(0.9));
             d

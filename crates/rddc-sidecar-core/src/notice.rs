@@ -62,8 +62,8 @@ pub fn read_subjects(path: &Path) -> Result<Vec<SubjectEntry>> {
 
 pub fn notice(subjects: Vec<SubjectEntry>, o: &NoticeOptions) -> Result<Sidecar> {
     let interaction = o.interaction.ok_or_else(|| Error::Usage("notice needs withdraw, restrict or consent".into()))?;
-    if interaction == Interaction::Upsert {
-        return Err(Error::Usage("upsert batches are written with generate".into()));
+    if interaction == Interaction::Add {
+        return Err(Error::Usage("add batches are written with generate".into()));
     }
     if matches!(interaction, Interaction::Withdraw | Interaction::Restrict) && o.notice_ref.is_none() {
         return Err(Error::Usage(format!("{interaction} needs --notice-ref")));
@@ -92,6 +92,7 @@ pub fn notice(subjects: Vec<SubjectEntry>, o: &NoticeOptions) -> Result<Sidecar>
     });
     let mut origins = vec![
         origin("/contributorId", Origin::Declared, identity.method, None),
+        origin("/contributorContact", Origin::Declared, identity.method, None),
         origin("/sourceId", Origin::Declared, identity.method, None),
         origin("/url", Origin::Declared, identity.method, None),
     ];
@@ -108,17 +109,14 @@ pub fn notice(subjects: Vec<SubjectEntry>, o: &NoticeOptions) -> Result<Sidecar>
         url: identity.url,
         date_created: o.created_at.clone().unwrap_or_else(now_utc),
         was_attributed_to: tool_agent(),
-        sidecar_type: SidecarType::Deposit,
         contributor_id: identity.contributor_id,
+        contributor_contact: identity.contributor_contact,
         source_id: identity.source_id,
         batch_id: o.batch_id.clone(),
-        interaction,
+        interaction: Some(interaction),
         notice_ref: o.notice_ref.clone(),
         register_version: identity.register_version,
-        supersedes: None,
-        supersedes_batch: None,
-        retired_files: None,
-        was_derived_from: None,
+        temporal_coverage: None,
         sensitivity: SensitivityDeclaration {
             direct_identifiers_removed: o.attest_direct_identifiers_removed,
             synthetic: o.synthetic.then_some(true),

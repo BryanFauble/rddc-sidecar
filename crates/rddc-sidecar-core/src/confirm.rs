@@ -83,6 +83,13 @@ pub fn confirm(sidecar: &Sidecar, sel: &Selectors) -> Result<(Sidecar, Outcome)>
     }
     let mut outcome = Outcome::default();
     if sel.reject {
+        // A file needs a class: an inferred one is replaced, not removed.
+        if let Some(t) = selected.iter().find(|t| t.value.ends_with("/additionalType")) {
+            return Err(Error::Usage(format!(
+                "{} cannot be rejected: a file needs a class; regenerate with --variant-origin or fix the class",
+                t.value
+            )));
+        }
         // Remove values, then their origin entries, last index first so
         // earlier pointers stay valid.
         let mut values: Vec<&str> = selected.iter().map(|t| t.value.as_str()).collect();

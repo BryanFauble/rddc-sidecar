@@ -9,8 +9,9 @@ MODEL_URL  ?=
 VENDOR_DIR  = crates/rddc-sidecar-core/schema
 ARTIFACTS   = schema/generated/rddc_sidecar.schema.json \
               schema/generated/rddc_source_descriptor.schema.json \
-              schema/generated/rddc_sidecar.context.jsonld
-EXAMPLES    = ccda_document_set correction deposit_fhir_omop derived_omop source_descriptor withdraw
+              schema/generated/rddc_sidecar.context.jsonld \
+              schema/data.yaml
+EXAMPLES    = ccda_document_set deposit_fhir_omop source_descriptor withdraw
 CROISSANT_PY ?= uv run --no-project --with 'mlcroissant>=1.1,<1.2' python
 
 build:

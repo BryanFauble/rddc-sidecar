@@ -22,7 +22,7 @@ pub const RDDC_SIDECAR_URI_PREFIX: &str = "https://w3id.org/rddc/sidecar/";
 pub const RDDC_DESCRIPTOR_URI_PREFIX: &str = "https://w3id.org/rddc/source-descriptor/";
 
 /// Name of the sidecar at the root of a batch.
-pub const SIDECAR_NAME: &str = "_rddc_sidecar.json";
+pub const SIDECAR_NAME: &str = "_sidecar.json";
 
 /// The tool version.
 pub const TOOL_VERSION: &str = env!("CARGO_PKG_VERSION");

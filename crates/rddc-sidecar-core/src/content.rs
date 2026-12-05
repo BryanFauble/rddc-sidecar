@@ -78,7 +78,9 @@ pub fn hex(bytes: &[u8]) -> String {
 /// Compression from the magic number at the start of the stored bytes.
 pub fn compression_from_magic(head: &[u8]) -> Option<Compression> {
     if head.starts_with(&[0x1f, 0x8b]) {
-        Some(Compression::Gzip)
+        // BGZF: gzip with FEXTRA set and a `BC` subfield first (SAM spec 4.1).
+        let bgzf = head.len() >= 14 && head[3] & 0x04 != 0 && &head[12..14] == b"BC";
+        Some(if bgzf { Compression::Bgzf } else { Compression::Gzip })
     } else if head.starts_with(b"BZh") && head.len() > 3 && head[3].is_ascii_digit() {
         Some(Compression::Bzip2)
     } else if head.starts_with(&[0xfd, b'7', b'z', b'X', b'Z', 0x00]) {
@@ -94,7 +96,7 @@ pub fn compression_from_magic(head: &[u8]) -> Option<Compression> {
 pub fn decompress<'a>(r: impl Read + Send + 'a, c: Option<Compression>) -> io::Result<Box<dyn Read + Send + 'a>> {
     Ok(match c {
         None => Box::new(r),
-        Some(Compression::Gzip) => Box::new(flate2::read::MultiGzDecoder::new(r)),
+        Some(Compression::Gzip | Compression::Bgzf) => Box::new(flate2::read::MultiGzDecoder::new(r)),
         Some(Compression::Bzip2) => Box::new(bzip2::read::MultiBzDecoder::new(r)),
         Some(Compression::Xz) => Box::new(liblzma::read::XzDecoder::new_multi_decoder(r)),
         Some(Compression::Zstd) => Box::new(zstd::stream::read::Decoder::new(r)?),
@@ -155,4 +157,18 @@ pub fn read_head(r: &mut (impl BufRead + ?Sized), limit: usize) -> io::Result<Ve
     let mut v = Vec::with_capacity(limit.min(64 * 1024));
     r.take(limit as u64).read_to_end(&mut v)?;
     Ok(v)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn bgzf_is_told_from_plain_gzip() {
+        // A BGZF block header: gzip, FLG.FEXTRA, XLEN 6, subfield `BC`.
+        let bgzf = [0x1f, 0x8b, 8, 4, 0, 0, 0, 0, 0, 0xff, 6, 0, b'B', b'C', 2, 0];
+        assert_eq!(compression_from_magic(&bgzf), Some(Compression::Bgzf));
+        let gzip = [0x1f, 0x8b, 8, 0, 0, 0, 0, 0, 0, 0xff, 0, 0, 0, 0];
+        assert_eq!(compression_from_magic(&gzip), Some(Compression::Gzip));
+    }
 }

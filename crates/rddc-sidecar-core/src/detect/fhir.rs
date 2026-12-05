@@ -11,7 +11,7 @@ use serde::Deserialize;
 use serde_json::Value;
 
 use super::{media, DetectOptions, Detection, FhirSubject, SubjectKey};
-use crate::model::{BundleType, FileClass, Flag, IdSystem, Modality, Origin};
+use crate::model::{BundleType, FileClass, Flag, IdSystem, Origin};
 
 const US_CORE_PREFIX: &str = "http://hl7.org/fhir/us/core/StructureDefinition/";
 
@@ -145,7 +145,7 @@ fn apply(det: &mut Detection, acc: Acc) {
         det.flags.insert(Flag::ContainsFreeText);
     }
     if acc.zip {
-        det.flags.insert(Flag::ContainsZipCodes);
+        det.flags.insert(Flag::ContainsSubStateGeography);
     }
 }
 
@@ -162,7 +162,7 @@ pub(super) fn detect_json(stem: &str, r: &mut dyn BufRead, opts: &DetectOptions)
         }
     };
     if let Some(m) = manifest(&doc) {
-        let mut det = Detection::new(FileClass::DocumentationFile, "application/json", Modality::Metadata);
+        let mut det = Detection::new(FileClass::DocumentationFile, "application/json");
         if doc.resource_type.is_some() {
             det.encoding_format = "application/fhir+json".into();
         }
@@ -175,7 +175,7 @@ pub(super) fn detect_json(stem: &str, r: &mut dyn BufRead, opts: &DetectOptions)
     let mut acc = Acc::default();
     let mut det;
     if rt == "Bundle" {
-        det = Detection::new(FileClass::FhirBundleFile, "application/fhir+json", Modality::ClinicalFhir);
+        det = Detection::new(FileClass::FhirBundleFile, "application/fhir+json");
         let entries = doc.entry.as_deref().unwrap_or(&[]);
         for e in entries {
             if let Some(res) = &e.resource {
@@ -191,7 +191,7 @@ pub(super) fn detect_json(stem: &str, r: &mut dyn BufRead, opts: &DetectOptions)
             det.notes.push("Bundle has no Patient resource; subjectIds is empty".into());
         }
     } else {
-        det = Detection::new(FileClass::FhirResourceFile, "application/fhir+json", Modality::ClinicalFhir);
+        det = Detection::new(FileClass::FhirResourceFile, "application/fhir+json");
         acc.add(&doc, opts);
         det.record_count = Some(1);
         det.resource_type = Some(rt);
@@ -202,7 +202,7 @@ pub(super) fn detect_json(stem: &str, r: &mut dyn BufRead, opts: &DetectOptions)
 
 fn plain_json(stem: &str) -> Detection {
     let _ = stem;
-    Detection::new(FileClass::GenericFile, "application/json", Modality::Other)
+    Detection::new(FileClass::GenericFile, "application/json")
 }
 
 /// NDJSON: FHIR Bulk Data when every line carries one `resourceType`.
@@ -237,14 +237,14 @@ pub(super) fn detect_ndjson(stem: &str, r: &mut dyn BufRead, opts: &DetectOption
         }
     }
     if types.is_empty() {
-        let mut det = Detection::new(FileClass::TabularFile, media::JSONL, Modality::ClinicalTabular);
+        let mut det = Detection::new(FileClass::TabularFile, media::JSONL);
         det.table_name = Some(stem.to_string());
         det.record_count = Some(lines);
         det.origin("/tableName", Origin::Detected, "file_stem", Some(0.9));
         return Ok(det);
     }
     if types.len() > 1 || untyped > 0 || invalid > 0 {
-        let mut det = Detection::new(FileClass::GenericFile, "application/fhir+ndjson", Modality::ClinicalFhir);
+        let mut det = Detection::new(FileClass::GenericFile, "application/fhir+ndjson");
         det.record_count = Some(lines);
         det.notes.push(format!(
             "NDJSON is not one resource type per line ({} types, {} lines without resourceType, {} invalid lines); \
@@ -256,7 +256,7 @@ pub(super) fn detect_ndjson(stem: &str, r: &mut dyn BufRead, opts: &DetectOption
         apply(&mut det, acc);
         return Ok(det);
     }
-    let mut det = Detection::new(FileClass::FhirNdjsonFile, "application/fhir+ndjson", Modality::ClinicalFhir);
+    let mut det = Detection::new(FileClass::FhirNdjsonFile, "application/fhir+ndjson");
     det.resource_type = types.into_iter().next();
     det.record_count = Some(lines);
     apply(&mut det, acc);
@@ -326,7 +326,7 @@ mod tests {
         assert_eq!(d.bundle_type, Some(BundleType::Transaction));
         assert_eq!(d.subjects, vec![(IdSystem::FhirPatientId, None, "p1".to_string())]);
         assert!(d.us_core);
-        assert!(d.flags.contains(&Flag::ContainsZipCodes));
+        assert!(d.flags.contains(&Flag::ContainsSubStateGeography));
         assert_eq!(d.record_count, Some(2));
     }
 
