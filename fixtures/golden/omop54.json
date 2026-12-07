@@ -186,7 +186,7 @@
           "@id": "urn:uuid:2511f0c9-2fdf-5bb6-86a2-8b9bec3776d9"
         },
         {
-          "@id": "urn:uuid:ba6d900c-6dd3-55e5-bc30-1e41859af2d1"
+          "@id": "urn:uuid:7b93c64c-5c00-5cd7-8810-a40acf645595"
         },
         {
           "@id": "urn:uuid:fe99d4da-17f3-5711-a8cb-c68af35650c0"
@@ -233,7 +233,7 @@
         "cdmSourceName": "Synthea synthetic population (test fixture)",
         "cdmSourceAbbreviation": "SYNTHEA_TEST",
         "cdmHolder": "RDDC test",
-        "cdmEtlReference": "https://github.com/rare-disease-data-commons/rddc-sidecar/scripts/synthea_to_omop.py",
+        "cdmEtlReference": "https://github.com/Sage-Bionetworks/rddc-sidecar/scripts/synthea_to_omop.py",
         "sourceReleaseDate": "2026-10-28",
         "cdmReleaseDate": "2026-10-28"
       },
@@ -253,15 +253,15 @@
       "recordCount": 5
     },
     {
-      "@id": "urn:uuid:ba6d900c-6dd3-55e5-bc30-1e41859af2d1",
+      "@id": "urn:uuid:7b93c64c-5c00-5cd7-8810-a40acf645595",
       "@type": "cr:FileObject",
       "additionalType": "rddc:OmopTableFile",
       "name": "cdm_source.csv",
       "contentUrl": "cdm_source.csv",
-      "contentSize": "485 B",
+      "contentSize": "476 B",
       "encodingFormat": "text/csv",
-      "md5": "5c7a333b6919d8dd47fc26ce3e9aab15",
-      "sha256": "73210b139c376f4aacabfa2325e76c48a0d37df827e4069264cacabebee5ba9c",
+      "md5": "cb38029422b162ab96e05c20455f63e4",
+      "sha256": "c30fecb7e240bc76fe5803c05207e2a05daf98b00c3e19cfc544b84f47f40969",
       "cdmTable": "cdm_source",
       "recordCount": 1
     },

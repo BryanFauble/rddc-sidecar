@@ -208,7 +208,7 @@ def main() -> None:
 
     cdm_source = [{"cdm_source_name": a.source_name, "cdm_source_abbreviation": "SYNTHEA_TEST", "cdm_holder": "RDDC test",
                    "source_description": "Synthea CSV converted by scripts/synthea_to_omop.py (structure only)",
-                   "cdm_etl_reference": "https://github.com/rare-disease-data-commons/rddc-sidecar/scripts/synthea_to_omop.py",
+                   "cdm_etl_reference": "https://github.com/Sage-Bionetworks/rddc-sidecar/scripts/synthea_to_omop.py",
                    "source_release_date": date.today().isoformat(), "cdm_release_date": date.today().isoformat(),
                    "cdm_version": "v5.4", "cdm_version_concept_id": "756265", "vocabulary_version": a.vocab_version}]
 
