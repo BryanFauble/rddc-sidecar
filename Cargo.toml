@@ -6,7 +6,7 @@ members = ["crates/rddc-sidecar-core", "crates/rddc-sidecar"]
 version = "0.1.0"
 edition = "2021"
 license = "Apache-2.0"
-repository = "https://github.com/rare-disease-data-commons/rddc-sidecar"
+repository = "https://github.com/Sage-Bionetworks/rddc-sidecar"
 
 [workspace.dependencies]
 rddc-sidecar-core = { path = "crates/rddc-sidecar-core" }

@@ -18,7 +18,7 @@ tagged rddc-model release.
 
 ## Install
 
-Use tagged releases publish binaries for Linux (x86_64, aarch64; static musl),
+Tagged releases publish binaries for Linux (x86_64, aarch64; static musl),
 macOS (arm64, x86_64) and Windows (x86_64) as GitHub release assets with
 SHA-256 sums (`.github/workflows/release.yml`). To build from source:
 
@@ -28,7 +28,7 @@ cargo build --release          # target/release/rddc-sidecar
 
 ## Usage
 
-The **source descriptor** (`rddc_source.json`) is issued by the ACT at
+For use with this tool, we expect a **source descriptor** (`rddc_source.json`) issued by the ACT at
 onboarding. It carries contributor ID, source ID, bucket, prefix pattern
 and registered modalities. With it, the generator fills the batch identity and
 the validator runs the register checks offline.
@@ -193,6 +193,13 @@ make croissant   # golden and vendored examples through mlcroissant 1.1.x (needs
 make scale       # 120,000-file C-CDA batch: timings and peak RSS
 ```
 
+### Branches and releases
+
+`develop` is the default branch; work merges there through pull requests.
+A release is stabilised on its own `release-*` branch cut from `develop`, and
+fixes made there are merged back. Pushing a `v*` tag builds the release
+binaries. CI runs on `develop`, on `release-*` branches and on pull requests.
+
 ### Schema updates
 
 The schema is authoritative. Changes need a tagged release, which can then be vendored.
@@ -220,6 +227,21 @@ scripts/make_fixtures.sh      # re-cut fixtures/ from synthea/output and testdat
 Synthea file names contain patient names; they are expected to trigger
 `sensitivity.identifier_in_key`.
 
+## Acknowledgements
+
+### Funding
+
+This research was, in part, funded by the Advanced Research Projects Agency for Health (ARPA-H). 
+The views and conclusions contained in this document are those of the authors and should not be interpreted as representing the official policies, either expressed or implied, of the United States Government.
+
+### Inspiration
+
+The approach of generating Croissant metadata straight from a directory of
+files follows [Croissant Baker](https://github.com/MIT-LCP/croissant-baker)
+(MIT-LCP). `rddc-sidecar` applies it to RDDC deposits, adding the RDDC
+extensions and RDDC-specific validation a batch must pass before upload.
+
 ## License
 
 Apache-2.0.
+
