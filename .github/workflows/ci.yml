@@ -2,7 +2,7 @@ name: ci
 
 on:
   push:
-    branches: [master]
+    branches: [develop, "release-*"]
   pull_request:
   schedule:
     - cron: "0 6 * * *" # nightly scale check
