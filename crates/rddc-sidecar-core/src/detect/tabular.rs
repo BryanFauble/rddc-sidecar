@@ -45,7 +45,7 @@ pub(super) fn sniff_delimiter(text: &[u8]) -> Option<u8> {
     }
     // The last line may be cut by the head limit; ignore it.
     let lines = &lines[..lines.len() - 1];
-    [b'\t', b',', b'|', b';'].into_iter().find(|&d| {
+    (*b"\t,|;").into_iter().find(|&d| {
         let n = lines[0].iter().filter(|b| **b == d).count();
         n > 0 && lines.iter().all(|l| l.iter().filter(|b| **b == d).count() == n)
     })
