@@ -570,7 +570,14 @@ fn hostile_file_names() {
     let long = format!("deep/{}/{}.txt", "d".repeat(200), "n".repeat(200));
     // Tables throughout: a .txt file would be a clinical document, which needs subjects.
     let long = long.replace(".txt", ".csv");
-    let names = ["unicode/ünïcødé 文件.csv", "spaces/a file with spaces.csv", "glob/[x]*?.csv", "dots/a..b.csv", &long];
+    // Windows does not allow `*` or `?` in a file name and, by default, no path over 260
+    // characters, so those two cases are narrowed there.
+    let (glob, long) = if cfg!(windows) {
+        ("glob/[x].csv", format!("deep/{}/{}.csv", "d".repeat(60), "n".repeat(60)))
+    } else {
+        ("glob/[x]*?.csv", long)
+    };
+    let names = ["unicode/ünïcødé 文件.csv", "spaces/a file with spaces.csv", glob, "dots/a..b.csv", &long];
     let files: Vec<(&str, Vec<u8>)> = names.iter().map(|n| (*n, b"a,b\n1,2\n3,4\n".to_vec())).collect();
     let tmp = tempfile::tempdir().unwrap();
     write_files(tmp.path(), &files);
