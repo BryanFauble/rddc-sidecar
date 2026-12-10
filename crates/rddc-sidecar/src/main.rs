@@ -86,7 +86,12 @@ enum Command {
         g: GenerateArgs,
     },
     /// Summarize a sidecar: counts, sets, subjects, sensitivity.
-    Inspect { sidecar: PathBuf },
+    Inspect {
+        sidecar: PathBuf,
+        /// List each file instead: class, modality, sensitivity and file sets (with --format json).
+        #[arg(long)]
+        files: bool,
+    },
     /// Print bundled artifacts.
     Schema(SchemaArgs),
 }
@@ -353,8 +358,15 @@ fn run(cmd: Command, ui: &Ui) -> Result<ExitCode> {
         Command::Validate(a) => validate_cmd(&a, ui),
         Command::Confirm(a) => confirm_cmd(&a, ui),
         Command::Notice(a) => notice_cmd(&a, ui),
-        Command::Inspect { sidecar } => {
+        Command::Inspect { sidecar, files } => {
             let sc = rio::read_sidecar(&sidecar)?;
+            if files {
+                if ui.format != Format::Json {
+                    bail!("inspect --files prints JSON; add --format json");
+                }
+                println!("{}", serde_json::to_string_pretty(&serde_json::json!({ "files": inspect::files(&sc) }))?);
+                return Ok(ExitCode::SUCCESS);
+            }
             let s = inspect::summarize(&sc);
             match ui.format {
                 Format::Json => println!("{}", serde_json::to_string_pretty(&s)?),

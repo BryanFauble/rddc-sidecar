@@ -377,3 +377,53 @@ fn schema_and_version() {
         })
     );
 }
+
+#[test]
+fn inspect_files() {
+    let tmp = tempfile::tempdir().unwrap();
+    let mut doc: Value =
+        serde_json::from_str(&std::fs::read_to_string(fixtures().join("golden/omop54.json")).unwrap()).unwrap();
+    let items = doc["distribution"].as_array_mut().unwrap();
+    // Members from the globs alone, as in a set whose hasPart the generator left out.
+    let set = items.iter_mut().find(|d| d["@id"] == "omop_cdm_instance").unwrap();
+    set.as_object_mut().unwrap().remove("hasPart");
+    set["excludes"] = serde_json::json!(["death.csv"]);
+    let location = items.iter_mut().find(|d| d["contentUrl"] == "location.csv").unwrap();
+    location["sensitivity"] = serde_json::json!({"containsDates": false});
+    // The batch overrides OmopTableFile's default containsBiometricIdentifiers false.
+    doc["sensitivity"]["containsBiometricIdentifiers"] = true.into();
+    let path = tmp.path().join("_sidecar.json");
+    std::fs::write(&path, serde_json::to_string(&doc).unwrap()).unwrap();
+    let p = path.to_str().unwrap();
+
+    assert_eq!(code(&run(&["inspect", p, "--files"])), 2);
+    let o = run(&["inspect", p, "--files", "--format", "json"]);
+    assert_eq!(code(&o), 0, "{}", String::from_utf8_lossy(&o.stderr));
+    let out: Value = serde_json::from_slice(&o.stdout).unwrap();
+    let files = out["files"].as_array().unwrap();
+    assert_eq!(files.len(), 14);
+    let file = |url: &str| files.iter().find(|f| f["contentUrl"] == url).unwrap();
+    let person = file("person.csv");
+    assert_eq!(
+        person,
+        &serde_json::json!({
+            "contentUrl": "person.csv",
+            "@id": person["@id"],
+            "additionalType": "rddc:OmopTableFile",
+            "modality": "clinical_omop",
+            "sensitivity": {
+                "directIdentifiersRemoved": true,
+                "synthetic": false,
+                "containsDates": true,
+                "containsSubStateGeography": true,
+                "containsFreeText": true,
+                "containsBiometricIdentifiers": true,
+            },
+            "fileSets": [
+                {"@id": "omop_cdm_instance", "conformsTo": ["https://ohdsi.github.io/CommonDataModel/cdm54.html"]}
+            ],
+        })
+    );
+    assert_eq!(file("death.csv")["fileSets"], serde_json::json!([]));
+    assert_eq!(file("location.csv")["sensitivity"]["containsDates"], false);
+}

@@ -124,6 +124,16 @@ the `modality`; `fixedSensitivity`, from `always` (true), `n/a` (false) and
 output names the tool, schema and rddc-model versions, so a consumer that pins
 one release gets both the schema and the table from it.
 
+**`inspect --files`.** Lists each file with its `contentUrl`, `@id`,
+`additionalType`, the class's `modality`, its `sensitivity` and its
+`fileSets` (`@id` and `conformsTo`), as JSON only. The sensitivity holds every
+flag of the batch's sensitivity, resolved for the file: `directIdentifiersRemoved`
+and `synthetic` (false when absent) are the batch's, and each `contains*` flag
+follows the order under "Class sensitivity flags", with unknown written as
+true. Set membership is the validator's: `hasPart`, plus the files that
+`includes` matches and `excludes` does not. The generator leaves out `hasPart`
+above 10,000 members, so the globs give a large set's members.
+
 **Documentation by path.** A Markdown file (`.md`, `.markdown`) under a
 directory named `docs` at any depth is a `DocumentationFile`. Other text stays
 a `ClinicalDocumentFile`, the cautious default: it is flagged as free text and
