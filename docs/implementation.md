@@ -114,6 +114,16 @@ generator writes no per-file flag for a flag that its class fixes or defaults.
 `sensitivity.free_text_contradiction` compares the batch's `containsFreeText`
 with `ClinicalDocumentFile`, which fixes it.
 
+**Class table.** `schema --classes` prints the class annotations that the
+JSON Schema leaves out. It reads them from the table the generator and
+validator use (`model.rs`, which `tests/classes.rs` checks against
+`data.yaml`). For each class the schema accepts as a `cr:FileObject`, it gives
+the `modality`; `fixedSensitivity`, from `always` (true), `n/a` (false) and
+`biometric` (`containsBiometricIdentifiers` true); `defaultSensitivity`, from
+`false`; and `fileSetClass`, which is `null` when the class has none. The
+output names the tool, schema and rddc-model versions, so a consumer that pins
+one release gets both the schema and the table from it.
+
 **Documentation by path.** A Markdown file (`.md`, `.markdown`) under a
 directory named `docs` at any depth is a `DocumentationFile`. Other text stays
 a `ClinicalDocumentFile`, the cautious default: it is flagged as free text and

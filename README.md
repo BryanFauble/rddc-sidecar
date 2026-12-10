@@ -81,7 +81,7 @@ rddc-sidecar generate ./batch --files files.csv --source rddc_source.json --batc
 rddc-sidecar from-table manifest.csv ./batch --source rddc_source.json --batch-id b01 \
     --attest-direct-identifiers-removed
 
-rddc-sidecar schema --json-schema | --descriptor-schema | --context | --version
+rddc-sidecar schema --json-schema | --descriptor-schema | --context | --classes | --version
 ```
 
 Useful `generate` options: `--synthetic` (identifier findings become
@@ -164,6 +164,11 @@ are not set by the table yet and must be added by hand.
 The class sets the modality, and fixes or defaults some sensitivity flags (the
 annotations in rddc-model's `data.yaml`). `validate` reads every concrete
 class of the model, including ones `generate` does not detect.
+`rddc-sidecar schema --classes` prints those annotations as JSON, keyed by
+`additionalType`: each class's `modality`, the flags it fixes
+(`fixedSensitivity`), the defaults a file or the batch can override
+(`defaultSensitivity`) and its `fileSetClass`, with the tool, schema and
+rddc-model versions.
 
 gzip, BGZF, bzip2, xz and zstd are detected from the magic number; detection runs on
 the decompressed stream while the checksums cover the stored bytes. File sets

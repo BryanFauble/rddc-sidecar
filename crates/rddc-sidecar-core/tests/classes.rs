@@ -1,7 +1,7 @@
 //! The hand-written class table in `model.rs` against the vendored model:
-//! the concrete classes of `data.yaml` with their `modality`, `contains*` and
-//! `biometric` annotations, and the classes the sidecar schema accepts in
-//! `distribution`.
+//! the concrete classes of `data.yaml` with their `modality`, `contains*`,
+//! `biometric` and `fileSetClass` annotations, and the classes the sidecar
+//! schema accepts in `distribution`.
 
 use std::collections::BTreeSet;
 
@@ -117,4 +117,46 @@ fn effective_flag_follows_the_model_order() {
     // FacialImagingFile fixes it; TabularFile says nothing, so it stays unknown.
     assert_eq!(flag(FileClass::FacialImagingFile, None, Some(false)), Some(true));
     assert_eq!(flag(FileClass::TabularFile, None, None), None);
+}
+
+/// `schema --classes` against the table built straight from `data.yaml` and the schema: each
+/// `cr:FileObject` class the schema accepts in `distribution`, keyed by its `additionalType`.
+#[test]
+fn class_table_matches_data_yaml() {
+    let doc: Value = serde_yaml::from_str(DATA_YAML).unwrap();
+    let schema = artifacts::sidecar_schema();
+    let mut expected = serde_json::Map::new();
+    for r in schema["properties"]["distribution"]["items"]["anyOf"].as_array().unwrap() {
+        let name = r["$ref"].as_str().unwrap().rsplit('/').next().unwrap();
+        let props = &schema["$defs"][name]["properties"];
+        if props["@type"]["const"] != "cr:FileObject" {
+            continue;
+        }
+        let c = &doc["classes"][name];
+        let (mut fixed, mut default) = (serde_json::Map::new(), serde_json::Map::new());
+        for f in Flag::ALL.map(Flag::as_str) {
+            match annotation(c, f).as_deref() {
+                Some("always") => fixed.insert(f.into(), true.into()),
+                Some("n/a") => fixed.insert(f.into(), false.into()),
+                Some("false") => default.insert(f.into(), false.into()),
+                None => None,
+                Some(other) => panic!("{name}: unknown {f} value {other}"),
+            };
+        }
+        if annotation(c, "biometric").as_deref() == Some("true") {
+            fixed.insert("containsBiometricIdentifiers".into(), true.into());
+        }
+        let key = props["additionalType"]["enum"][0].as_str().unwrap().to_string();
+        let facts = serde_json::json!({
+            "modality": annotation(c, "modality").unwrap(),
+            "fixedSensitivity": fixed,
+            "defaultSensitivity": default,
+            "fileSetClass": annotation(c, "fileSetClass").map(|s| format!("rddc:{s}")),
+        });
+        expected.insert(key, facts);
+    }
+    let table = artifacts::file_classes();
+    assert_eq!(table["fileClasses"], serde_json::Value::Object(expected));
+    assert_eq!(table["schemaVersion"], artifacts::schema_version());
+    assert_eq!(table["rddcModel"], artifacts::model_ref());
 }

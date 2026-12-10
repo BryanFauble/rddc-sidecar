@@ -291,6 +291,18 @@ impl FileClass {
     pub fn is_imaging(self) -> bool {
         matches!(self, FileClass::DicomImageFile | FileClass::ImageFile | FileClass::FacialImagingFile)
     }
+    /// The class's `fileSetClass` annotation: the set class every file of the class belongs to.
+    pub fn file_set_class(self) -> Option<SetClass> {
+        use FileClass::*;
+        Some(match self {
+            FhirBundleFile => SetClass::FhirBundleCollection,
+            FhirResourceFile => SetClass::FhirResourceCollection,
+            FhirNdjsonFile => SetClass::FhirBulkExport,
+            OmopTableFile => SetClass::OmopCdmInstance,
+            CcdaDocumentFile => SetClass::CcdaDocumentSet,
+            _ => return None,
+        })
+    }
 }
 
 impl SetClass {

@@ -304,6 +304,9 @@ struct SchemaArgs {
     /// The JSON-LD context.
     #[arg(long)]
     context: bool,
+    /// Each file class's modality, sensitivity and file set class, as JSON.
+    #[arg(long)]
+    classes: bool,
     /// Tool, schema and rddc-model versions.
     #[arg(long)]
     version: bool,
@@ -366,6 +369,8 @@ fn run(cmd: Command, ui: &Ui) -> Result<ExitCode> {
                 print!("{}", artifacts::SOURCE_DESCRIPTOR_SCHEMA);
             } else if a.context {
                 print!("{}", artifacts::CONTEXT);
+            } else if a.classes {
+                println!("{}", serde_json::to_string_pretty(&artifacts::file_classes())?);
             } else {
                 println!("rddc-sidecar {}", long_version());
             }

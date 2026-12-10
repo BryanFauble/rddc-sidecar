@@ -363,4 +363,17 @@ fn schema_and_version() {
     let o = run(&["schema", "--json-schema"]);
     let s: Value = serde_json::from_slice(&o.stdout).unwrap();
     assert_eq!(s["version"], "0.1.0");
+    let o = run(&["schema", "--classes"]);
+    let c: Value = serde_json::from_slice(&o.stdout).unwrap();
+    assert_eq!(c["schemaVersion"], "0.1.0");
+    assert_eq!(c["toolVersion"], env!("CARGO_PKG_VERSION"));
+    assert_eq!(
+        c["fileClasses"]["rddc:OmopTableFile"],
+        serde_json::json!({
+            "modality": "clinical_omop",
+            "fixedSensitivity": {},
+            "defaultSensitivity": {"containsBiometricIdentifiers": false},
+            "fileSetClass": "rddc:OmopCdmInstance",
+        })
+    );
 }
