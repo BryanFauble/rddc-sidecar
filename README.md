@@ -161,7 +161,7 @@ are not set by the table yet and must be added by hand.
 | MP4, WebM, QuickTime / WAV, MP3, FLAC, Ogg | `VideoFile` / `AudioFile` |
 | Anything else | `GenericFile` |
 
-The class sets the modality and fixes some sensitivity flags (the
+The class sets the modality, and fixes or defaults some sensitivity flags (the
 annotations in rddc-model's `data.yaml`). `validate` reads every concrete
 class of the model, including ones `generate` does not detect.
 

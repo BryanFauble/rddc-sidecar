@@ -106,11 +106,13 @@ vendored with the schemas; `tests/classes.rs` checks the tool's table
 against it). `register.modality` skips `DocumentationFile`s: modality
 `metadata` accompanies registered data and is not registered itself.
 
-**Fixed sensitivity flags.** A class can fix a flag (`false`, `always` or
-`n/a` in `data.yaml`). The generator never writes a per-file flag the class
-fixes, and the validator uses the class's value as the file's effective
-flag. `sensitivity.free_text_contradiction` compares the batch's
-`containsFreeText` with `ClinicalDocumentFile`, which fixes it.
+**Class sensitivity flags.** A class can fix a flag (`always` or `n/a` in
+`data.yaml`) or give its default (`false`). A file's effective flag follows
+rddc-model's order: what the class fixes, else the file's value, else the
+batch's, else the class default, else unknown, which is read as true. The
+generator writes no per-file flag for a flag that its class fixes or defaults.
+`sensitivity.free_text_contradiction` compares the batch's `containsFreeText`
+with `ClinicalDocumentFile`, which fixes it.
 
 **Documentation by path.** A Markdown file (`.md`, `.markdown`) under a
 directory named `docs` at any depth is a `DocumentationFile`. Other text stays

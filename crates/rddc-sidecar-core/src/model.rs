@@ -190,11 +190,12 @@ string_enum!(
     }
 );
 
-/// A sensitivity flag value a class fixes (the `contains*` and `biometric`
-/// annotations in `data.yaml`). A file never sets a flag its class fixes.
+/// What a class says about a sensitivity flag (the `contains*` and `biometric`
+/// annotations in `data.yaml`). `Always` and `NotApplicable` fix the flag, so a
+/// file never sets it; `False` is only the class default.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Fixed {
-    /// The format cannot carry the content.
+    /// The value when neither the file nor the batch sets the flag.
     False,
     /// Every file of the class carries it.
     Always,
@@ -243,7 +244,7 @@ impl FileClass {
             GenericFile => Modality::Other,
         }
     }
-    /// The value the class fixes for a sensitivity flag, if any.
+    /// What the class says about a sensitivity flag, if anything.
     pub fn fixed(self, f: Flag) -> Option<Fixed> {
         use FileClass::*;
         let (dates, geo, text, bio) = match self {
@@ -712,13 +713,15 @@ impl FileObject {
         self.additional_type.modality()
     }
 
-    /// The effective value of a sensitivity flag: the value the class fixes,
-    /// else the file override, else the header.
+    /// The effective value of a sensitivity flag, in rddc-model's order: the
+    /// value the class fixes, else the file override, else the header, else
+    /// the class default. `None` is unknown, which is read as true.
     pub fn effective_flag(&self, header: &SensitivityDeclaration, f: Flag) -> Option<bool> {
-        if let Some(x) = self.additional_type.fixed(f) {
+        let class = self.additional_type.fixed(f);
+        if let Some(x @ (Fixed::Always | Fixed::NotApplicable)) = class {
             return Some(x.as_bool());
         }
-        self.sensitivity.as_ref().and_then(|s| s.flag(f)).or(header.flag(f))
+        self.sensitivity.as_ref().and_then(|s| s.flag(f)).or(header.flag(f)).or(class.map(Fixed::as_bool))
     }
 }
 

@@ -6,7 +6,7 @@
 use std::collections::BTreeSet;
 
 use rddc_sidecar_core::artifacts;
-use rddc_sidecar_core::model::{FileClass, Fixed, Flag, SetClass};
+use rddc_sidecar_core::model::{FileClass, FileObject, FileSensitivity, Fixed, Flag, SensitivityDeclaration, SetClass};
 use serde_yaml::Value;
 
 const DATA_YAML: &str = include_str!("../schema/data.yaml");
@@ -98,4 +98,23 @@ fn generator_helpers_match_required_fields() {
             assert!(required.contains("measurementTechnique"), "{name} measurementTechnique");
         }
     }
+}
+
+/// A file's flag in rddc-model's order: what the class fixes, the file, the batch, the class default.
+#[test]
+fn effective_flag_follows_the_model_order() {
+    let bio = Flag::ContainsBiometricIdentifiers;
+    let header = |v| SensitivityDeclaration { contains_biometric_identifiers: v, ..Default::default() };
+    let flag = |class, file: Option<bool>, batch| {
+        let mut f = FileObject::new("f".into(), class, "f".into(), 0, "text/csv".into(), "0".into(), None);
+        f.sensitivity = file.map(|v| FileSensitivity { contains_biometric_identifiers: Some(v), ..Default::default() });
+        f.effective_flag(&header(batch), bio)
+    };
+    // OmopTableFile defaults the flag to false; the batch and then the file override the default.
+    assert_eq!(flag(FileClass::OmopTableFile, None, None), Some(false));
+    assert_eq!(flag(FileClass::OmopTableFile, None, Some(true)), Some(true));
+    assert_eq!(flag(FileClass::OmopTableFile, Some(false), Some(true)), Some(false));
+    // FacialImagingFile fixes it; TabularFile says nothing, so it stays unknown.
+    assert_eq!(flag(FileClass::FacialImagingFile, None, Some(false)), Some(true));
+    assert_eq!(flag(FileClass::TabularFile, None, None), None);
 }
