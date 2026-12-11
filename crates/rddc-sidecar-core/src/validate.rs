@@ -886,15 +886,7 @@ fn conformance(ctx: &Ctx, out: &mut Vec<Finding>) {
         }
     }
     for (i, f) in sc.files() {
-        let standard = matches!(
-            f.additional_type,
-            FileClass::FhirBundleFile
-                | FileClass::FhirResourceFile
-                | FileClass::FhirNdjsonFile
-                | FileClass::OmopTableFile
-                | FileClass::CcdaDocumentFile
-        );
-        if standard && !assigned.contains(&i) {
+        if f.additional_type.file_set_class().is_some() && !assigned.contains(&i) {
             out.push(
                 Finding::new(
                     W,
