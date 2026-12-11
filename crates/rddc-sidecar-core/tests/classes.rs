@@ -118,6 +118,8 @@ fn effective_flag_follows_the_model_order() {
     assert_eq!(flag(FileClass::OmopTableFile, Some(false), Some(true)), Some(false));
     // FacialImagingFile fixes it; TabularFile says nothing, so it stays unknown.
     assert_eq!(flag(FileClass::FacialImagingFile, None, Some(false)), Some(true));
+    // FastqFile marks it n/a: fixed false, whatever the batch says.
+    assert_eq!(flag(FileClass::FastqFile, None, Some(true)), Some(false));
     assert_eq!(flag(FileClass::TabularFile, None, None), None);
 }
 
@@ -159,6 +161,7 @@ fn class_table_matches_data_yaml() {
     }
     let table = artifacts::file_classes();
     assert_eq!(table["fileClasses"], serde_json::Value::Object(expected));
+    assert!(table["fileClasses"].as_object().unwrap().keys().is_sorted());
     assert_eq!(table["schemaVersion"], artifacts::schema_version());
     assert_eq!(table["rddcModel"], artifacts::model_ref());
 }
