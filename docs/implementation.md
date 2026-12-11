@@ -117,9 +117,12 @@ when its class defaults the flag.
 with `ClinicalDocumentFile`, which fixes it.
 
 **Class table.** `schema --classes` prints the class annotations that the
-JSON Schema leaves out. It reads them from the table the generator and
-validator use (`model.rs`, which `tests/classes.rs` checks against
-`data.yaml`). For each class the schema accepts as a `cr:FileObject`, it gives
+generator and validator read and the JSON Schema leaves out. It reads them
+from the table in `model.rs`, which `tests/classes.rs` checks against
+`data.yaml`. It does not print `structure`, `rai:dataCollectionType`,
+`identifying` or `embedsFiles`, which no rule of the tool reads; a consumer
+that needs them reads `data.yaml`. For each class the schema accepts as a
+`cr:FileObject`, it gives
 the `modality`; `fixedSensitivity`, from `always` (true), `n/a` (false) and
 `biometric` (`containsBiometricIdentifiers` true); `defaultSensitivity`, from
 `false`; and `fileSetClass`, which is `null` when the class has none. The

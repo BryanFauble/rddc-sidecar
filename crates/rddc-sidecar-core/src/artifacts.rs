@@ -45,8 +45,8 @@ pub fn rddc_conforms_to() -> String {
     format!("{RDDC_SIDECAR_URI_PREFIX}{}", schema_version())
 }
 
-/// `schema --classes`: the class annotations of `data.yaml` that the JSON Schema leaves out, for
-/// each file class, keyed by `additionalType`, with the tool, schema and rddc-model versions.
+/// `schema --classes`: the `modality`, sensitivity and `fileSetClass` annotations of `data.yaml`
+/// for each file class, keyed by `additionalType`, with the tool, schema and rddc-model versions.
 /// A flag the class fixes (`always`, `n/a`, `biometric`) is in `fixedSensitivity`; a class
 /// default (`false`), which the file or the batch can override, is in `defaultSensitivity`.
 pub fn file_classes() -> Value {
@@ -69,7 +69,7 @@ pub fn file_classes() -> Value {
         })
         .collect();
     json!({
-        "toolVersion": TOOL_VERSION,
+        "tool": {"name": "rddc-sidecar", "version": TOOL_VERSION},
         "schemaVersion": schema_version(),
         "rddcModel": model_ref(),
         "fileClasses": classes,

@@ -366,7 +366,8 @@ fn schema_and_version() {
     let o = run(&["schema", "--classes"]);
     let c: Value = serde_json::from_slice(&o.stdout).unwrap();
     assert_eq!(c["schemaVersion"], "0.1.0");
-    assert_eq!(c["toolVersion"], env!("CARGO_PKG_VERSION"));
+    assert_eq!(c["tool"], serde_json::json!({"name": "rddc-sidecar", "version": env!("CARGO_PKG_VERSION")}));
+    assert!(v.contains(c["rddcModel"].as_str().unwrap()), "{v}");
     assert_eq!(
         c["fileClasses"]["rddc:OmopTableFile"],
         serde_json::json!({
