@@ -6,7 +6,9 @@
 use std::collections::BTreeSet;
 
 use rddc_sidecar_core::artifacts;
-use rddc_sidecar_core::model::{FileClass, FileObject, FileSensitivity, Fixed, Flag, SensitivityDeclaration, SetClass};
+use rddc_sidecar_core::model::{
+    ClassFlag, FileClass, FileObject, FileSensitivity, Flag, SensitivityDeclaration, SetClass,
+};
 use serde_yaml::Value;
 
 const DATA_YAML: &str = include_str!("../schema/data.yaml");
@@ -41,18 +43,18 @@ fn file_classes_match_data_yaml() {
         assert_eq!(class.modality().as_str(), annotation(c, "modality").unwrap(), "{name} modality");
         for f in Flag::ALL {
             let expected = match annotation(c, f.as_str()).as_deref() {
-                Some("false") => Some(Fixed::False),
-                Some("always") => Some(Fixed::Always),
-                Some("n/a") => Some(Fixed::NotApplicable),
+                Some("false") => Some(ClassFlag::Default),
+                Some("always") => Some(ClassFlag::Always),
+                Some("n/a") => Some(ClassFlag::NotApplicable),
                 Some(other) => panic!("{name}: unknown {} value {other}", f.as_str()),
                 None if f == Flag::ContainsBiometricIdentifiers
                     && annotation(c, "biometric").as_deref() == Some("true") =>
                 {
-                    Some(Fixed::Always)
+                    Some(ClassFlag::Always)
                 }
                 None => None,
             };
-            assert_eq!(class.fixed(f), expected, "{name} {}", f.as_str());
+            assert_eq!(class.class_flag(f), expected, "{name} {}", f.as_str());
         }
     }
 }
