@@ -430,13 +430,18 @@ fn sensitivity_biometrics_undeclared() {
 /// A class default does not stop a detected flag from overriding a batch that declares it false.
 #[test]
 fn detected_flag_overrides_a_declared_false_on_a_defaulting_class() {
+    use rddc_sidecar_core::manifest::{Manifest, ManifestRow};
+    use rddc_sidecar_core::model::{FileClass, Flag};
     let mut files = base_files();
-    files.push(("registry/data_dictionary.csv", b"column,visit_date\nid,2026-01-01\n".to_vec()));
-    let declare = vec![(rddc_sidecar_core::model::Flag::ContainsDates, false)];
-    let fx = fx_with(&files, GenerateOptions { declare, ..gen_opts() });
-    let d = &fx.doc["distribution"][fx.file("registry/data_dictionary.csv")];
-    assert_eq!(d["additionalType"], "rddc:DocumentationFile");
-    assert_eq!(d["sensitivity"]["containsDates"], true);
+    files.push(("lab/results.csv", b"id,zip\nR1,02139\n".to_vec()));
+    // GeneticTestResultFile defaults containsSubStateGeography to false.
+    let row = ManifestRow { class: Some(FileClass::GeneticTestResultFile), ..Default::default() };
+    let manifest = Manifest { rows: [("lab/results.csv".to_string(), row)].into() };
+    let declare = vec![(Flag::ContainsSubStateGeography, false)];
+    let fx = fx_with(&files, GenerateOptions { declare, manifest: Some(manifest), ..gen_opts() });
+    let d = &fx.doc["distribution"][fx.file("lab/results.csv")];
+    assert_eq!(d["additionalType"], "rddc:GeneticTestResultFile");
+    assert_eq!(d["sensitivity"]["containsSubStateGeography"], true);
 }
 
 #[test]
