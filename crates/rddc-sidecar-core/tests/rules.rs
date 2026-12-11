@@ -427,6 +427,18 @@ fn sensitivity_biometrics_undeclared() {
     assert!(!declared.base().has_rule("sensitivity.biometrics_undeclared"));
 }
 
+/// A class default does not stop a detected flag from overriding a batch that declares it false.
+#[test]
+fn detected_flag_overrides_a_declared_false_on_a_defaulting_class() {
+    let mut files = base_files();
+    files.push(("registry/data_dictionary.csv", b"column,visit_date\nid,2026-01-01\n".to_vec()));
+    let declare = vec![(rddc_sidecar_core::model::Flag::ContainsDates, false)];
+    let fx = fx_with(&files, GenerateOptions { declare, ..gen_opts() });
+    let d = &fx.doc["distribution"][fx.file("registry/data_dictionary.csv")];
+    assert_eq!(d["additionalType"], "rddc:DocumentationFile");
+    assert_eq!(d["sensitivity"]["containsDates"], true);
+}
+
 #[test]
 fn synthetic_turns_identifier_errors_into_warnings() {
     let fx = fx();

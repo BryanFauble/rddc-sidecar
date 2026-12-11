@@ -110,7 +110,9 @@ against it). `register.modality` skips `DocumentationFile`s: modality
 `data.yaml`) or give its default (`false`). A file's effective flag follows
 rddc-model's order: what the class fixes, else the file's value, else the
 batch's, else the class default, else unknown, which is read as true. The
-generator writes no per-file flag for a flag that its class fixes or defaults.
+generator writes no per-file flag for a flag that its class fixes. A file whose
+content shows a flag that the batch declares false gets a per-file true, even
+when its class defaults the flag.
 `sensitivity.free_text_contradiction` compares the batch's `containsFreeText`
 with `ClinicalDocumentFile`, which fixes it.
 
