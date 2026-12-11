@@ -396,9 +396,9 @@ fn inspect_files() {
     std::fs::write(&path, serde_json::to_string(&doc).unwrap()).unwrap();
     let p = path.to_str().unwrap();
 
-    assert_eq!(code(&run(&["inspect", p, "--files"])), 2);
-    let o = run(&["inspect", p, "--files", "--format", "json"]);
+    let o = run(&["inspect", p, "--files"]);
     assert_eq!(code(&o), 0, "{}", String::from_utf8_lossy(&o.stderr));
+    assert_eq!(o.stdout, run(&["inspect", p, "--files", "--format", "json"]).stdout);
     let out: Value = serde_json::from_slice(&o.stdout).unwrap();
     let files = out["files"].as_array().unwrap();
     assert_eq!(files.len(), 14);

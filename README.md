@@ -47,7 +47,7 @@ rddc-sidecar validate ./batch/_sidecar.json --source rddc_source.json
 rddc-sidecar validate ./batch/_sidecar.json --format json      # machine-readable report
 
 rddc-sidecar inspect ./batch/_sidecar.json
-rddc-sidecar inspect ./batch/_sidecar.json --files --format json   # each file's class, modality, sensitivity, sets
+rddc-sidecar inspect ./batch/_sidecar.json --files                 # JSON: each file's class, modality, sensitivity, sets
 ```
 
 Then upload the data files first **and the sidecar last** (the

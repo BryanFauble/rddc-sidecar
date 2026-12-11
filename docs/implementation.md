@@ -128,8 +128,9 @@ one release gets both the schema and the table from it.
 
 **`inspect --files`.** Lists each file with its `contentUrl`, `@id`,
 `additionalType`, the class's `modality`, its `sensitivity` and its
-`fileSets` (`@id` and `conformsTo`), as JSON only. The sensitivity holds every
-flag of the batch's sensitivity, resolved for the file: `directIdentifiersRemoved`
+`fileSets` (`@id` and `conformsTo`), as JSON whatever `--format` says. The
+sensitivity holds every flag of the batch's sensitivity, resolved for the
+file: `directIdentifiersRemoved`
 and `synthetic` (false when absent) are the batch's, and each `contains*` flag
 follows the order under "Class sensitivity flags", with unknown written as
 true. Set membership is the validator's: `hasPart`, plus the files that
